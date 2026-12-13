@@ -169,6 +169,7 @@ function targetLinkPlaceholder(service: BoostingService): string {
 interface Props {
   provider: BoostingProviderId;
   service: BoostingService;
+  packageTitle: string;
   onClose: () => void;
   onPlaced: () => void;
 }
@@ -176,6 +177,7 @@ interface Props {
 export default function ServiceOrderModal({
   provider,
   service,
+  packageTitle,
   onClose,
   onPlaced,
 }: Props) {
@@ -289,7 +291,7 @@ export default function ServiceOrderModal({
           <h2 className="mt-4 text-lg font-semibold text-slate-900 dark:text-white">Order placed</h2>
 
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            {service.name}
+            {packageTitle}
           </p>
 
           <div className="mt-4 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#071321] p-4 text-left">
@@ -341,14 +343,11 @@ export default function ServiceOrderModal({
         <div className="flex items-start justify-between gap-4 border-b border-slate-200 dark:border-slate-800 p-5">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-wider text-orange-600 dark:text-orange-400">
-              {service.category}
+              {packageTitle}
             </p>
             <h2 className="mt-1 text-base font-semibold leading-snug text-slate-900 dark:text-white">
-              {service.name}
+              Enter your target and quantity
             </h2>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              {service.type} · #{service.id}
-            </p>
           </div>
 
           <button

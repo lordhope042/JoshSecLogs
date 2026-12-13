@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 
+import MassOrderModal from '@/components/boosting/MassOrderModal';
 import ServiceOrderModal from '@/components/boosting/ServiceOrderModal';
 import { useBoostingCatalogue } from '@/hooks/useBoosting';
 import type { BoostingService } from '@/types/boosting';
@@ -67,10 +68,7 @@ const BOOST_TYPE_RULES: Array<{ label: string; pattern: RegExp }> = [
   { label: 'Live viewers', pattern: /live\s*(?:stream\s*)?viewers?/i },
 ];
 
-const BOOST_TYPE_ORDER = [
-  ...BOOST_TYPE_RULES.map((row) => row.label),
-  'Other',
-];
+const BOOST_TYPE_ORDER = ['Followers', 'Likes', 'Views', 'Subscribers', 'Comments', 'Shares'];
 
 function platformFor(service: BoostingService): string {
   const text = `${service.category} ${service.name} ${service.type}`;
@@ -82,6 +80,48 @@ function boostTypeFor(service: BoostingService): string {
   return BOOST_TYPE_RULES.find((row) => row.pattern.test(text))?.label ?? 'Other';
 }
 
+type PackageChoice = {
+  service: BoostingService;
+  label: 'Recommended' | 'Lowest price';
+};
+
+function recommendationScore(service: BoostingService): number {
+  const text = `${service.name} ${service.type} ${service.category}`;
+  const explicitlyPremium = /\b(?:premium|high[\s-]?quality|high[\s-]?grade|hq|real|organic)\b/i.test(text);
+  return (service.refill ? 2 : 0) + (explicitlyPremium ? 3 : 0);
+}
+
+function curatedPackages(services: BoostingService[]): PackageChoice[] {
+  if (services.length === 0) return [];
+
+  const recommended = [...services].sort(
+    (a, b) =>
+      recommendationScore(b) - recommendationScore(a) ||
+      a.pricePer1000Ngn - b.pricePer1000Ngn ||
+      a.minPriceNgn - b.minPriceNgn,
+  )[0];
+
+  const lowestPrice = [...services].sort(
+    (a, b) =>
+      a.pricePer1000Ngn - b.pricePer1000Ngn ||
+      a.minPriceNgn - b.minPriceNgn,
+  )[0];
+
+  const choices: PackageChoice[] = [{ service: recommended, label: 'Recommended' }];
+  if (lowestPrice.id !== recommended.id) {
+    choices.push({ service: lowestPrice, label: 'Lowest price' });
+  }
+  return choices;
+}
+
+function supportsMassOrder(service: BoostingService): boolean {
+  const type = service.type.toLowerCase();
+  return (
+    !service.requiresComments &&
+    !/(custom comments|mentions|poll|seo|web traffic|subscriptions|package)/i.test(type)
+  );
+}
+
 export default function BoostingPage() {
   const {
     providers,
@@ -89,8 +129,6 @@ export default function BoostingPage() {
     setProvider,
     activeProvider,
     services,
-    search,
-    setSearch,
     loadingProviders,
     loadingServices,
     error,
@@ -99,7 +137,8 @@ export default function BoostingPage() {
 
   const [selectedPlatform, setSelectedPlatform] = useState<string | null>(null);
   const [selectedBoostType, setSelectedBoostType] = useState<string | null>(null);
-  const [selectedService, setSelectedService] = useState<BoostingService | null>(null);
+  const [selectedPackage, setSelectedPackage] = useState<PackageChoice | null>(null);
+  const [orderMode, setOrderMode] = useState<'single' | 'mass' | null>(null);
   const [placed, setPlaced] = useState(false);
 
   const classifiedServices = useMemo(
@@ -108,9 +147,13 @@ export default function BoostingPage() {
         service,
         platform: platformFor(service),
         boostType: boostTypeFor(service),
-      })).filter(({ service, platform }) => {
+      })).filter(({ service, platform, boostType }) => {
         const serviceText = `${service.category} ${service.name} ${service.type}`;
-        return !HIDDEN_PLATFORM_LABELS.has(platform) && !HIDDEN_REVIEW_SERVICE_PATTERN.test(serviceText);
+        return (
+          !HIDDEN_PLATFORM_LABELS.has(platform) &&
+          !HIDDEN_REVIEW_SERVICE_PATTERN.test(serviceText) &&
+          BOOST_TYPE_ORDER.includes(boostType)
+        );
       }),
     [services],
   );
@@ -125,38 +168,21 @@ export default function BoostingPage() {
     return BOOST_TYPE_ORDER.filter((name) => present.has(name));
   }, [classifiedServices, selectedPlatform]);
 
-  const visibleServices = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    return classifiedServices
+  const visiblePackages = useMemo(() => {
+    const matchingServices = classifiedServices
       .filter((row) => selectedPlatform === 'Everything' || row.platform === selectedPlatform)
       .filter((row) => row.boostType === selectedBoostType)
-      .filter(({ service }) =>
-        !query ||
-        `${service.name} ${service.type} ${service.category}`
-          .toLowerCase()
-          .includes(query),
-      )
       .map((row) => row.service);
-  }, [classifiedServices, search, selectedBoostType, selectedPlatform]);
-
-  const platformCount = (name: string) =>
-    name === 'Everything'
-      ? classifiedServices.length
-      : classifiedServices.filter((row) => row.platform === name).length;
-
-  const typeCount = (name: string) =>
-    classifiedServices.filter(
-      (row) =>
-        (selectedPlatform === 'Everything' || row.platform === selectedPlatform) &&
-        row.boostType === name,
-    ).length;
+    return curatedPackages(matchingServices);
+  }, [classifiedServices, selectedBoostType, selectedPlatform]);
 
   const chooseProvider = (id: typeof provider) => {
     if (!id) return;
     setProvider(id);
     setSelectedPlatform(null);
     setSelectedBoostType(null);
-    setSearch('');
+    setSelectedPackage(null);
+    setOrderMode(null);
   };
 
   return (
@@ -167,7 +193,7 @@ export default function BoostingPage() {
             Social Boosting
           </h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Choose a platform, select what you want to boost, then place your order.
+            Pick a platform, choose a boost, then order.
           </p>
         </div>
         <Link
@@ -227,124 +253,122 @@ export default function BoostingPage() {
         )}
       </section>
 
-      <section className="mt-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-[#0a1725]">
-        <div className="mb-3 flex items-center gap-2">
-          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-orange-500 text-xs font-bold text-white">1</span>
-          <h2 className="text-sm font-bold text-slate-900 dark:text-white">Choose a social platform</h2>
-        </div>
-        {loadingServices && (
-          <p className="mb-3 text-xs text-slate-500">Checking the selected supplier for its latest services…</p>
-        )}
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {PLATFORM_OPTIONS.map(({ label: name, symbol }) => (
-              <button
-                key={name}
-                type="button"
-                onClick={() => { setSelectedPlatform(name); setSelectedBoostType(null); }}
-                className={`flex min-h-14 items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition ${selectedPlatform === name ? 'border-orange-500 bg-orange-500/10 text-slate-900 dark:text-white' : 'border-transparent bg-slate-50 text-slate-600 hover:border-orange-300 hover:bg-orange-50 dark:bg-slate-800/50 dark:text-slate-300 dark:hover:bg-slate-800'}`}
-              >
-                <span className="inline-flex h-5 min-w-5 items-center justify-center text-base font-bold text-slate-500 dark:text-slate-400">{symbol}</span>
-                <span>{name}</span>
-                <span
-                  className="inline-flex h-5 min-w-6 items-center justify-center rounded-full bg-white/70 px-1.5 py-0.5 text-[10px] text-slate-500 dark:bg-slate-900/60"
-                  role={loadingServices ? 'status' : undefined}
-                  aria-label={loadingServices ? 'Loading service count' : `${platformCount(name)} services`}
-                >
-                  {loadingServices ? (
-                    <span className="h-2.5 w-2.5 animate-spin rounded-full border border-slate-400 border-t-transparent" />
-                  ) : (
-                    platformCount(name)
-                  )}
-                </span>
-              </button>
-            ))}
-        </div>
+      <section className="mt-5 space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-[#0a1725]">
+        <label className="block">
+          <span className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">1. Choose a social platform</span>
+          <select
+            value={selectedPlatform ?? ''}
+            onChange={(event) => {
+              const value = event.target.value;
+              setSelectedPlatform(value || null);
+              setSelectedBoostType(null);
+              setSelectedPackage(null);
+              setOrderMode(null);
+            }}
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm text-slate-900 outline-none transition focus:border-orange-400 dark:border-slate-700 dark:bg-[#071321] dark:text-white"
+          >
+            <option value="" disabled>Select platform</option>
+            {PLATFORM_OPTIONS.map(({ label }) => <option key={label} value={label}>{label}</option>)}
+          </select>
+        </label>
+
+        {loadingServices && <p className="text-[11px] text-slate-500">Loading available boosts…</p>}
         {!loadingServices && services.length === 0 && !error && (
-          <p className="text-sm text-slate-500">No boosting services are available right now.</p>
+          <p className="text-[11px] text-slate-500">No boosting services are available right now.</p>
+        )}
+
+        {selectedPlatform && (
+          <label className="block">
+            <span className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">2. What do you want to boost?</span>
+            <select
+              value={selectedBoostType ?? ''}
+              onChange={(event) => {
+                setSelectedBoostType(event.target.value || null);
+                setSelectedPackage(null);
+                setOrderMode(null);
+              }}
+              disabled={loadingServices || boostTypes.length === 0}
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm text-slate-900 outline-none transition focus:border-orange-400 disabled:opacity-50 dark:border-slate-700 dark:bg-[#071321] dark:text-white"
+            >
+              <option value="" disabled>{loadingServices ? 'Loading boost types…' : 'Select what to boost'}</option>
+              {boostTypes.map((name) => <option key={name} value={name}>{name}</option>)}
+            </select>
+            {!loadingServices && boostTypes.length === 0 && (
+              <span className="mt-1 block text-[11px] text-slate-500">No boost types are available for this platform.</span>
+            )}
+          </label>
+        )}
+
+        {selectedPlatform && selectedBoostType && (
+          <label className="block">
+            <span className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">3. Choose a package</span>
+            <select
+              value={selectedPackage ? String(selectedPackage.service.id) : ''}
+              onChange={(event) => {
+                const serviceId = Number(event.target.value);
+                const choice = visiblePackages.find((item) => item.service.id === serviceId) ?? null;
+                setSelectedPackage(choice);
+                setOrderMode(null);
+              }}
+              disabled={loadingServices || visiblePackages.length === 0}
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm text-slate-900 outline-none transition focus:border-orange-400 disabled:opacity-50 dark:border-slate-700 dark:bg-[#071321] dark:text-white"
+            >
+              <option value="" disabled>{loadingServices ? 'Loading packages…' : 'Select a package'}</option>
+              {visiblePackages.map(({ service, label }) => (
+                <option key={service.id} value={service.id}>
+                  {label} · ₦{service.pricePer1000Ngn.toLocaleString()} per 1,000{service.refill ? ' · Refill available' : ''}
+                </option>
+              ))}
+            </select>
+            {!loadingServices && visiblePackages.length === 0 && (
+              <span className="mt-1 block text-[11px] text-slate-500">No packages are available for this boost.</span>
+            )}
+          </label>
+        )}
+
+        {selectedPackage && (
+          <div className="border-t border-slate-200 pt-3 dark:border-slate-800">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+              <span>{selectedPackage.label} · min {selectedPackage.service.min.toLocaleString()} · {selectedPackage.service.refill ? 'Refill available' : 'No refill'}</span>
+              {!supportsMassOrder(selectedPackage.service) && <span>Use Single Order for this package.</span>}
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setOrderMode('single')}
+                className="rounded-lg bg-orange-500 px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-orange-600"
+              >
+                Single Order
+              </button>
+              <button
+                type="button"
+                onClick={() => setOrderMode('mass')}
+                disabled={!supportsMassOrder(selectedPackage.service)}
+                className="rounded-lg border border-orange-500/50 bg-orange-500/10 px-3 py-2.5 text-sm font-semibold text-slate-900 transition hover:bg-orange-500/20 disabled:cursor-not-allowed disabled:opacity-40 dark:text-white"
+              >
+                Mass Order
+              </button>
+            </div>
+          </div>
         )}
       </section>
 
-      {selectedPlatform && (
-        <section className="mt-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-[#0a1725]">
-          <div className="mb-3 flex items-center gap-2">
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-orange-500 text-xs font-bold text-white">2</span>
-            <h2 className="text-sm font-bold text-slate-900 dark:text-white">What do you want to boost on {selectedPlatform}?</h2>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {boostTypes.map((name) => (
-              <button
-                key={name}
-                type="button"
-                onClick={() => setSelectedBoostType(name)}
-                className={`flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-medium transition ${selectedBoostType === name ? 'border-orange-500 bg-orange-500/10 text-slate-900 dark:text-white' : 'border-slate-200 text-slate-600 hover:border-orange-300 dark:border-slate-700 dark:text-slate-300'}`}
-              >
-                <span>{name}</span>
-                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] text-slate-500 dark:bg-slate-800">{typeCount(name)}</span>
-              </button>
-            ))}
-            {boostTypes.length === 0 && !loadingServices && <p className="text-sm text-slate-500">No boost types are available for this platform.</p>}
-          </div>
-        </section>
-      )}
-
-      {selectedPlatform && selectedBoostType && (
-        <section className="mt-5">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-orange-600 dark:text-orange-400">Step 3</p>
-              <h2 className="text-lg font-bold text-slate-900 dark:text-white">Choose a {selectedBoostType.toLowerCase()} package</h2>
-            </div>
-            <input
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search packages"
-              className="w-full max-w-sm rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-900 outline-none transition focus:border-orange-400 dark:border-slate-700 dark:bg-[#0a1725] dark:text-white"
-            />
-          </div>
-
-          {loadingServices && <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((key) => <div key={key} className="h-36 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-800/60" />)}</div>}
-          {!loadingServices && visibleServices.length === 0 && (
-            <div className="rounded-2xl border border-dashed border-slate-200 p-10 text-center dark:border-slate-700">
-              <p className="text-sm text-slate-500">No matching packages found.</p>
-              <p className="mt-1 text-xs text-slate-500">Try another search or boost type.</p>
-            </div>
-          )}
-          {!loadingServices && visibleServices.length > 0 && (
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {visibleServices.map((service) => (
-                <button
-                  key={`${service.category}-${service.id}`}
-                  type="button"
-                  onClick={() => setSelectedService(service)}
-                  className="group flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-orange-400 hover:bg-orange-50/40 dark:border-slate-800 dark:bg-[#0a1725] dark:hover:bg-[#0d1d2f]"
-                >
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-orange-600 dark:text-orange-400">{service.category}</p>
-                  <h3 className="mt-1.5 line-clamp-3 flex-1 text-sm font-medium leading-snug text-slate-900 dark:text-white">{service.name}</h3>
-                  <div className="mt-3 flex flex-wrap gap-1">
-                    <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-500 dark:bg-slate-800 dark:text-slate-400">{service.type}</span>
-                    {service.refill && <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] text-emerald-700 dark:text-emerald-300">Refill</span>}
-                    {service.cancel && <span className="rounded bg-sky-500/15 px-1.5 py-0.5 text-[10px] text-sky-700 dark:text-sky-300">Cancel</span>}
-                    {service.dripfeed && <span className="rounded bg-violet-500/15 px-1.5 py-0.5 text-[10px] text-violet-700 dark:text-violet-300">Drip-feed</span>}
-                  </div>
-                  <div className="mt-3 flex items-end justify-between border-t border-slate-200 pt-3 dark:border-slate-800">
-                    <div>
-                      <p className="text-sm font-bold text-slate-900 dark:text-white">₦{service.pricePer1000Ngn.toLocaleString()}<span className="text-[10px] font-normal text-slate-500"> / 1,000</span></p>
-                      <p className="text-[10px] text-slate-500">from ₦{service.minPriceNgn.toLocaleString()} · min {service.min.toLocaleString()}</p>
-                    </div>
-                    <span className="text-xs font-medium text-orange-600 transition group-hover:text-orange-500 dark:text-orange-400">Choose quantity →</span>
-                  </div>
-                </button>
-              ))}
-            </div>
-          )}
-        </section>
-      )}
-
-      {selectedService && provider && (
+      {selectedPackage && provider && orderMode === 'single' && (
         <ServiceOrderModal
           provider={provider}
-          service={selectedService}
-          onClose={() => setSelectedService(null)}
+          service={selectedPackage.service}
+          packageTitle={`${selectedPackage.label} ${selectedPlatform} ${selectedBoostType?.toLowerCase()}`}
+          onClose={() => setOrderMode(null)}
+          onPlaced={() => setPlaced(true)}
+        />
+      )}
+
+      {selectedPackage && provider && orderMode === 'mass' && (
+        <MassOrderModal
+          provider={provider}
+          service={selectedPackage.service}
+          packageTitle={`${selectedPackage.label} ${selectedPlatform} ${selectedBoostType?.toLowerCase()}`}
+          onClose={() => setOrderMode(null)}
           onPlaced={() => setPlaced(true)}
         />
       )}
