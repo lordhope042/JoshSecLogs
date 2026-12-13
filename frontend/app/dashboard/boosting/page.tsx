@@ -24,6 +24,17 @@ const PLATFORM_RULES: Array<{ label: string; pattern: RegExp }> = [
   { label: 'Reviews', pattern: /reviews?|ratings?/i },
 ];
 
+const HIDDEN_PLATFORM_LABELS = new Set([
+  'Spotify',
+  'LinkedIn',
+  'Google',
+  'Discord',
+  'Twitch',
+  'Website Traffic',
+  'Reviews',
+]);
+const HIDDEN_REVIEW_SERVICE_PATTERN = /\b(?:reviews?|ratings?)\b/i;
+
 const PLATFORM_OPTIONS = [
   { label: 'Instagram', symbol: '◎' },
   { label: 'Facebook', symbol: 'f' },
@@ -41,7 +52,7 @@ const PLATFORM_OPTIONS = [
   { label: 'Reviews', symbol: '☆' },
   { label: 'Others', symbol: '+' },
   { label: 'Everything', symbol: '≡' },
-];
+].filter(({ label }) => !HIDDEN_PLATFORM_LABELS.has(label));
 
 const BOOST_TYPE_RULES: Array<{ label: string; pattern: RegExp }> = [
   { label: 'Subscribers', pattern: /subscribers?|channel\s*subs/i },
@@ -97,7 +108,10 @@ export default function BoostingPage() {
         service,
         platform: platformFor(service),
         boostType: boostTypeFor(service),
-      })),
+      })).filter(({ service, platform }) => {
+        const serviceText = `${service.category} ${service.name} ${service.type}`;
+        return !HIDDEN_PLATFORM_LABELS.has(platform) && !HIDDEN_REVIEW_SERVICE_PATTERN.test(serviceText);
+      }),
     [services],
   );
 
