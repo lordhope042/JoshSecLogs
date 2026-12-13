@@ -24,6 +24,7 @@ import {
   Wrench,
 } from "lucide-react";
 
+import { categoryImage } from "@/shared/category-images";
 import type { SocialLog, SocialLogCategoryValue } from "@/types/social-log";
 
 interface Props {
@@ -211,21 +212,11 @@ export default function SocialLogsTable({
             <div className="flex items-center gap-4 p-5 md:p-6">
               {/* Avatar / Platform Icon */}
               <div className="relative flex-shrink-0">
-                {log.image ? (
-                  <img
-                    src={log.image}
-                    alt={log.username}
-                    className="h-14 w-14 rounded-2xl object-cover ring-2 ring-gray-200 dark:ring-zinc-800"
-                  />
-                ) : (
-                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100 dark:bg-zinc-800 ring-2 ring-zinc-700">
-                    {isWorkingTool ? (
-                      <Wrench size={24} className="text-amber-400" />
-                    ) : (
-                      <ImageIcon size={24} className="text-gray-400 dark:text-zinc-500" />
-                    )}
-                  </div>
-                )}
+                <img
+                  src={log.image || categoryImage(log.category, log.platform)}
+                  alt={log.username}
+                  className="h-14 w-14 rounded-2xl object-cover ring-2 ring-gray-200 dark:ring-zinc-800"
+                />
                 <div
                   className={`absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full border-2 border-gray-200 dark:border-zinc-900 ${statusStyle.dot}`}
                 />
@@ -235,7 +226,7 @@ export default function SocialLogsTable({
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <h3 className="truncate text-base font-bold text-gray-900 dark:text-white">
-                    {isWorkingTool ? log.username : `@${log.username}`}
+                    {isWorkingTool ? log.username : log.username ? `@${log.username}` : categoryLabel}
                   </h3>
                   {log.verified && !isWorkingTool && (
                     <BadgeCheck size={16} className="flex-shrink-0 text-blue-400" />

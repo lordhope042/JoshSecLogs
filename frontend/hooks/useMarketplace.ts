@@ -17,7 +17,7 @@ export function useMarketplace() {
   =====================================
   */
 
-  const loadCountries = async (provider: Provider = "FIVESIM") => {
+  const loadCountries = async (provider: Provider = "SMSBOWER") => {
     try {
       setLoading(true);
 
@@ -39,7 +39,7 @@ export function useMarketplace() {
 
   const loadProducts = async (
     country: string,
-    provider: Provider = "FIVESIM",
+    provider: Provider = "SMSBOWER",
   ) => {
     try {
       setLoading(true);
@@ -62,7 +62,7 @@ export function useMarketplace() {
 
   const loadPrices = async (
     country: string,
-    provider: Provider = "FIVESIM",
+    provider: Provider = "SMSBOWER",
   ) => {
     try {
       setLoading(true);

@@ -22,6 +22,7 @@ export type SocialPlatform =
   | "NEXTPLUS"
   | "MAIL"
   | "TOOL" // ADD THIS for All Working Tools
+  | "WEBSITE" // Website-creation service listings
   | "ICLOUD"; // USA iCloud logs
 
 /*

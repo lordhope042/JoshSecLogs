@@ -15,11 +15,24 @@ import type {
   WebsiteType,
   WorkingToolType,
 } from "@/types/social-log";
+import { categoryImage } from "@/shared/category-images";
 import { WIZARD_GROUPS, getGroup, type WizardGroup } from "@/shared/category-tree";
 
 type WizardStep = 1 | 2 | 3 | 4;
 
 const STEP_LABELS = ["Platform", "Category", "Audience", "Details"];
+const GROUP_IMAGES: Partial<Record<WizardGroup, string>> = {
+  FACEBOOK: "/facebook-category.png",
+  INSTAGRAM: "/instagram-category.png",
+  TIKTOK: "/tiktok-category.png",
+  VPN: "/vpn-category.png",
+  TUTORIAL: "/tutorials-category.png",
+  WEBSITE: "/website-creation-category.png",
+  WORKING_TOOLS: "/working-tools-category.png",
+  MAIL: "/mail-category.png",
+  ICLOUD: "/icloud-category.png",
+  TEXTING_APP: "/textplus-category.png",
+};
 
 const TWITTER_FOLLOWER_TIERS: { value: number; label: string }[] = [
   { value: 0, label: "Empty Aged" },
@@ -185,7 +198,7 @@ export default function AddSocialLogModal({ open, onClose, onCreated }: AddSocia
       return wizard.selectedSubTypes.map((st) => {
         const cfg = group.websiteTypes?.find((x) => x.value === st);
         return {
-          platform: "VPN" as SocialPlatform,
+          platform: "WEBSITE" as SocialPlatform,
           category: "WEBSITE_CREATION",
           websiteType: st as WebsiteType,
           label: cfg?.label ?? st,
@@ -413,9 +426,19 @@ export default function AddSocialLogModal({ open, onClose, onCreated }: AddSocia
                 <button
                   key={g.value}
                   onClick={() => selectGroup(g.value)}
-                  className="rounded-xl border border-gray-300 dark:border-zinc-700 bg-gray-100 dark:bg-zinc-800 px-4 py-6 text-center font-medium text-gray-900 dark:text-white transition hover:border-orange-500 hover:bg-zinc-750"
+                  className="flex min-h-28 flex-col items-center justify-center gap-2 rounded-xl border border-gray-300 bg-gray-100 px-4 py-4 text-center font-medium text-gray-900 transition hover:border-orange-500 hover:bg-zinc-750 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white"
                 >
-                  {g.label}
+                  {g.value === "TEXTING_APP" ? (
+                    <span className="flex gap-2">
+                      <img src="/textplus-category.png" alt="" className="h-12 w-12 rounded-lg object-cover" />
+                      <img src="/nextplus-category.png" alt="" className="h-12 w-12 rounded-lg object-cover" />
+                    </span>
+                  ) : (
+                    GROUP_IMAGES[g.value] && (
+                      <img src={GROUP_IMAGES[g.value]} alt="" className="h-12 w-12 rounded-lg object-cover" />
+                    )
+                  )}
+                  <span>{g.value === "TUTORIAL" ? "Tutorials" : g.value === "WORKING_TOOLS" ? "Working Tools" : g.label}</span>
                 </button>
               ))}
             </div>
@@ -446,6 +469,7 @@ export default function AddSocialLogModal({ open, onClose, onCreated }: AddSocia
                           >
                             {checked && <span className="h-2 w-2 rounded-sm bg-white" />}
                           </span>
+                          {GROUP_IMAGES[group.value] && <img src={GROUP_IMAGES[group.value]} alt="" className="h-10 w-10 shrink-0 rounded-lg object-cover" />}
                           {pt.label}
                         </button>
                       );
@@ -482,7 +506,10 @@ export default function AddSocialLogModal({ open, onClose, onCreated }: AddSocia
                                 : "border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-gray-700 dark:text-zinc-300 hover:border-zinc-500"
                             }`}
                           >
-                            {c.label}
+                            <span className="flex items-center gap-3">
+                              {GROUP_IMAGES[group.value] && <img src={GROUP_IMAGES[group.value]} alt="" className="h-10 w-10 shrink-0 rounded-lg object-cover" />}
+                              {c.label}
+                            </span>
                             <span
                               className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
                                 checked ? "border-orange-500 bg-orange-500" : "border-zinc-600"
@@ -516,7 +543,10 @@ export default function AddSocialLogModal({ open, onClose, onCreated }: AddSocia
                               : "border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-gray-700 dark:text-zinc-300 hover:border-zinc-500"
                           }`}
                         >
-                          {st.label}
+                          <span className="flex items-center gap-3">
+                            {GROUP_IMAGES[group.value] && <img src={GROUP_IMAGES[group.value]} alt="" className="h-10 w-10 shrink-0 rounded-lg object-cover" />}
+                            {st.label}
+                          </span>
                           <span
                             className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
                               checked ? "border-orange-500 bg-orange-500" : "border-zinc-600"
@@ -554,6 +584,9 @@ export default function AddSocialLogModal({ open, onClose, onCreated }: AddSocia
                           >
                             {checked && <span className="h-2 w-2 rounded-sm bg-white" />}
                           </span>
+                          {(group.value === "TEXTING_APP" || GROUP_IMAGES[group.value]) && (
+                            <img src={group.value === "TEXTING_APP" ? categoryImage("TEXTPLUS_NEXTPLUS", p) : GROUP_IMAGES[group.value]} alt="" className="h-10 w-10 shrink-0 rounded-lg object-cover" />
+                          )}
                           {p}
                         </button>
                       );

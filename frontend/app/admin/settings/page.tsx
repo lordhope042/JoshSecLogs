@@ -198,7 +198,7 @@ export default function AdminSettingsPage() {
       >
         <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
           <p className="font-semibold">No API secrets are stored in this page.</p>
-          <p className="mt-1">Set 5sim, SMSBOWER, and Paystack secrets as backend environment variables or through a secured server-side secret manager. Never paste private keys into browser settings or commit them to source control.</p>
+          <p className="mt-1">Set SMSBOWER, and Paystack secrets as backend environment variables or through a secured server-side secret manager. Never paste private keys into browser settings or commit them to source control.</p>
           <p className="mt-1">Any provider key previously stored in this browser&apos;s settings has been removed. Rotate any real credential that was entered here.</p>
         </div>
       </SettingsSection>

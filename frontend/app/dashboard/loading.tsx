@@ -1,7 +1,6 @@
-import BrandLoader from "@/components/brand/BrandLoader";
+import PageSkeleton from "@/components/ui/PageSkeleton";
 
-// Inside the dashboard the sidebar and topbar stay on screen, so the
-// loader only fills the content area instead of covering everything.
+// The dashboard shell stays visible while the page content loads.
 export default function DashboardLoading() {
-  return <BrandLoader fullscreen={false} label="Loading dashboard" />;
+  return <PageSkeleton variant="dashboard" label="Loading dashboard" />;
 }

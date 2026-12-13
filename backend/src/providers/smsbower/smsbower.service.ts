@@ -105,11 +105,10 @@ export class SmsBowerService {
     private readonly httpService: HttpService,
     private readonly configService: ConfigService,
   ) {
+    const DEFAULT_BASE_URL = 'https://smsbower.page/stubs/handler_api.php';
+
     const configuredBaseUrl =
-      this.configService.get<string>(
-        'SMSBOWER_BASE_URL',
-        'https://smsbower.page/stubs/handler_api.php',
-      ) || 'https://smsbower.page/stubs/handler_api.php';
+      this.configService.get<string>('SMSBOWER_BASE_URL', DEFAULT_BASE_URL) || DEFAULT_BASE_URL;
     const allowedHosts = (
       this.configService.get<string>('SMSBOWER_ALLOWED_HOSTS') || 'smsbower.page'
     )
@@ -117,30 +116,38 @@ export class SmsBowerService {
       .map((host) => host.trim().toLowerCase())
       .filter(Boolean);
 
-    let parsedBaseUrl: URL;
+    let parsedBaseUrl: URL | null = null;
+    let invalidReason: string | null = null;
+
     try {
       parsedBaseUrl = new URL(configuredBaseUrl);
     } catch {
-      throw new Error('SMSBOWER_BASE_URL must be a valid absolute URL.');
+      invalidReason = `SMSBOWER_BASE_URL is not a valid absolute URL (got "${configuredBaseUrl}")`;
     }
 
-    if (
-      parsedBaseUrl.protocol !== 'https:' ||
-      parsedBaseUrl.username ||
-      parsedBaseUrl.password ||
-      parsedBaseUrl.search ||
-      parsedBaseUrl.hash ||
-      !allowedHosts.includes(parsedBaseUrl.hostname.toLowerCase())
-    ) {
-      throw new Error(
-        'SMSBOWER_BASE_URL must use HTTPS and a host listed in SMSBOWER_ALLOWED_HOSTS.',
-      );
+    if (parsedBaseUrl) {
+      if (parsedBaseUrl.protocol !== 'https:') {
+        invalidReason = `SMSBOWER_BASE_URL must use HTTPS (got "${parsedBaseUrl.protocol}")`;
+      } else if (parsedBaseUrl.username || parsedBaseUrl.password) {
+        invalidReason = 'SMSBOWER_BASE_URL must not embed credentials';
+      } else if (parsedBaseUrl.search || parsedBaseUrl.hash) {
+        invalidReason = 'SMSBOWER_BASE_URL must not contain a query string or fragment';
+      } else if (!allowedHosts.includes(parsedBaseUrl.hostname.toLowerCase())) {
+        invalidReason = `host "${parsedBaseUrl.hostname}" is not listed in SMSBOWER_ALLOWED_HOSTS (${allowedHosts.join(', ') || 'empty'})`;
+      }
+    }
+
+    if (invalidReason || !parsedBaseUrl) {
+      // Fail soft: a bad SMS config must never stop the whole API from booting.
+      // Every real call still fails loudly through ensureConfigured().
+      this.baseUrl = DEFAULT_BASE_URL;
+      this.apiKey = '';
+      console.warn(`[SmsBowerService] ${invalidReason ?? 'SMSBOWER_BASE_URL is unusable'}. SMS ordering will answer 502 until this is fixed.`);
+      return;
     }
 
     this.baseUrl = `${parsedBaseUrl.origin}${parsedBaseUrl.pathname}`.replace(/\/+$/, '');
-
-    this.apiKey =
-      this.configService.get<string>('SMSBOWER_API_KEY') || '';
+    this.apiKey = this.configService.get<string>('SMSBOWER_API_KEY') || '';
   }
 
   /* ------------------------------------------------------------------------ */
@@ -809,7 +816,7 @@ export class SmsBowerService {
   }
 
   /* ------------------------------------------------------------------------ */
-  /*                               DIAGNOSTICS                                */
+  /*                               DIAGNOSTICSs                                */
   /* ------------------------------------------------------------------------ */
 
   async diagnostics(): Promise<Record<string, unknown>> {

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 
 import {
   Loader2,
@@ -16,6 +17,10 @@ import {
   Users,
   Link as LinkIcon,
   Wrench,
+  Search,
+  ArrowDownUp,
+  FileText,
+  FileJson,
 } from "lucide-react";
 
 import {
@@ -23,12 +28,69 @@ import {
   getPurchasedSocialLog,
 } from "@/services/socialLogs";
 
-import { CATEGORY_LABELS, PAGE_TYPE_LABELS } from "@/components/social-logs/SocialLogCard";
+import {
+  CATEGORY_LABELS,
+  COUNTRY_LABELS,
+  INSTAGRAM_SUBTYPE_LABELS,
+  PAGE_TYPE_LABELS,
+  TUTORIAL_TYPE_LABELS,
+  WEBSITE_TYPE_LABELS,
+  VPN_HEADING_LABELS,
+  VPN_TYPE_LABELS,
+  formatFollowersTier,
+} from "@/components/social-logs/SocialLogCard";
 
+import { categoryBanner, categoryImage } from "@/shared/category-images";
 import type { SocialLog, PurchasedSocialLog } from "@/types/social-log";
 
 const money = (price?: string | number) =>
   `₦${Number(price ?? 0).toLocaleString()}`;
+
+const PLATFORM_LABELS: Record<string, string> = {
+  INSTAGRAM: "Instagram",
+  FACEBOOK: "Facebook",
+  TIKTOK: "TikTok",
+  X: "X / Twitter",
+  SNAPCHAT: "Snapchat",
+  TELEGRAM: "Telegram",
+  DISCORD: "Discord",
+  REDDIT: "Reddit",
+  LINKEDIN: "LinkedIn",
+  YOUTUBE: "YouTube",
+  GMAIL: "Gmail",
+  OUTLOOK: "Outlook",
+  VPN: "VPN",
+  TEXTPLUS: "TextPlus",
+  NEXTPLUS: "NextPlus",
+  MAIL: "Mail",
+  TOOL: "Working Tool",
+  ICLOUD: "iCloud",
+};
+
+function platformLabel(platform?: string | null) {
+  return PLATFORM_LABELS[String(platform ?? "").toUpperCase()] ?? platform ?? "Account";
+}
+
+function purchaseSubtype(log: Pick<SocialLog, "pageType" | "instagramSubType" | "vpnType" | "tutorialType" | "websiteType" | "workingToolType" | "country" | "followers" | "platform">) {
+  if (log.pageType) return PAGE_TYPE_LABELS[log.pageType] ?? log.pageType;
+  if (log.instagramSubType) return INSTAGRAM_SUBTYPE_LABELS[log.instagramSubType] ?? log.instagramSubType;
+  if (log.vpnType) return VPN_TYPE_LABELS[log.vpnType] ?? log.vpnType;
+  if (log.tutorialType) return TUTORIAL_TYPE_LABELS[log.tutorialType] ?? log.tutorialType;
+  if (log.websiteType) return WEBSITE_TYPE_LABELS[log.websiteType] ?? log.websiteType;
+  if (log.workingToolType) return `Working Tool ${log.workingToolType.replace("TOOL_", "")}`;
+  if (log.country) return COUNTRY_LABELS[log.country] ?? log.country;
+  if (typeof log.followers === "number") return formatFollowersTier(log.followers);
+  if (log.platform === "TEXTPLUS" || log.platform === "NEXTPLUS") return platformLabel(log.platform);
+  return null;
+}
+
+function purchaseTitle(log: SocialLog) {
+  if (log.category === "VPN" && log.vpnType) return VPN_HEADING_LABELS[log.vpnType] ?? "VPN";
+  if (log.category === "ALL_WORKING_TOOLS") return log.username || "Working Tool";
+  if (log.category === "MAIL") return `${platformLabel(log.platform)} Account`;
+  if (log.category === "ICLOUD") return "USA iCloud";
+  return platformLabel(log.platform);
+}
 
 interface CredentialRow {
   label: string;
@@ -114,8 +176,15 @@ function groupPurchasesIntoBatches(purchases: SocialLog[]): PurchaseBatch[] {
 
     const match = batches.find((b) => {
       if (b.category !== log.category) return false;
+      if (b.platform !== log.platform) return false;
       if ((b.pageType ?? null) !== (log.pageType ?? null)) return false;
       if ((b.country ?? null) !== (log.country ?? null)) return false;
+      if ((b.logs[0].instagramSubType ?? null) !== (log.instagramSubType ?? null)) return false;
+      if ((b.logs[0].vpnType ?? null) !== (log.vpnType ?? null)) return false;
+      if ((b.logs[0].tutorialType ?? null) !== (log.tutorialType ?? null)) return false;
+      if ((b.logs[0].websiteType ?? null) !== (log.websiteType ?? null)) return false;
+      if ((b.logs[0].workingToolType ?? null) !== (log.workingToolType ?? null)) return false;
+      if ((b.logs[0].followers ?? null) !== (log.followers ?? null)) return false;
       if (b.price !== logPrice) return false;
       const anchorTime = new Date(b.logs[0].purchasedAt ?? 0).getTime();
       return Math.abs(logTime - anchorTime) <= BATCH_WINDOW_MS;
@@ -125,7 +194,7 @@ function groupPurchasesIntoBatches(purchases: SocialLog[]): PurchaseBatch[] {
       match.logs.push(log);
     } else {
       batches.push({
-        key: `${log.category}|${log.pageType ?? ""}|${log.country ?? ""}|${logPrice}|${log.purchasedAt ?? log.id}`,
+        key: `${log.category}|${log.platform}|${log.pageType ?? ""}|${log.instagramSubType ?? ""}|${log.vpnType ?? ""}|${log.tutorialType ?? ""}|${log.websiteType ?? ""}|${log.workingToolType ?? ""}|${log.country ?? ""}|${log.followers ?? ""}|${logPrice}|${log.purchasedAt ?? log.id}`,
         category: log.category,
         pageType: log.pageType ?? null,
         country: log.country ?? null,
@@ -141,10 +210,76 @@ function groupPurchasesIntoBatches(purchases: SocialLog[]): PurchaseBatch[] {
 }
 
 export default function MyPurchasesPage() {
+  const searchParams = useSearchParams();
+  const highlightId = searchParams.get("highlight");
   const [purchases, setPurchases] = useState<SocialLog[]>([]);
   const [loading, setLoading] = useState(true);
 
   const batches = useMemo(() => groupPurchasesIntoBatches(purchases), [purchases]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [dateFilter, setDateFilter] = useState<"all" | "7" | "30" | "90">("all");
+  const [platformFilter, setPlatformFilter] = useState("all");
+  const [priceFilter, setPriceFilter] = useState<"all" | "low" | "mid" | "high">("all");
+  const [sortBy, setSortBy] = useState<"newest" | "oldest" | "price-high" | "price-low" | "platform">("newest");
+  const [exporting, setExporting] = useState<"txt" | "json" | null>(null);
+
+  const platformOptions = useMemo(
+    () => Array.from(new Set(batches.map((batch) => batch.platform))).sort(),
+    [batches],
+  );
+
+  const filteredBatches = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    const cutoff = dateFilter === "all" ? null : Date.now() - Number(dateFilter) * 24 * 60 * 60 * 1000;
+
+    return batches
+      .filter((batch) => {
+        const representative = batch.logs[0];
+        const subtype = purchaseSubtype(representative) ?? "";
+        const searchable = [
+          batch.category,
+          platformLabel(batch.platform),
+          representative.username,
+          subtype,
+          representative.country ?? "",
+        ].join(" ").toLowerCase();
+        const total = batch.logs.reduce((sum, log) => sum + (Number(log.price) || 0), 0);
+        const purchasedTime = new Date(batch.purchasedAt ?? 0).getTime();
+        const matchesPrice =
+          priceFilter === "all" ||
+          (priceFilter === "low" && total < 10000) ||
+          (priceFilter === "mid" && total >= 10000 && total < 50000) ||
+          (priceFilter === "high" && total >= 50000);
+
+        return (
+          (!query || searchable.includes(query)) &&
+          (platformFilter === "all" || batch.platform === platformFilter) &&
+          (!cutoff || purchasedTime >= cutoff) &&
+          matchesPrice
+        );
+      })
+      .sort((a, b) => {
+        if (sortBy === "platform") return platformLabel(a.platform).localeCompare(platformLabel(b.platform));
+        if (sortBy === "price-high" || sortBy === "price-low") {
+          const aPrice = a.logs.reduce((sum, log) => sum + (Number(log.price) || 0), 0);
+          const bPrice = b.logs.reduce((sum, log) => sum + (Number(log.price) || 0), 0);
+          return sortBy === "price-high" ? bPrice - aPrice : aPrice - bPrice;
+        }
+        const aTime = new Date(a.purchasedAt ?? 0).getTime();
+        const bTime = new Date(b.purchasedAt ?? 0).getTime();
+        return sortBy === "newest" ? bTime - aTime : aTime - bTime;
+      });
+  }, [batches, dateFilter, platformFilter, priceFilter, searchQuery, sortBy]);
+
+  const categorizedBatches = useMemo(() => {
+    const grouped = new Map<string, PurchaseBatch[]>();
+    for (const batch of filteredBatches) {
+      const existing = grouped.get(batch.category) ?? [];
+      existing.push(batch);
+      grouped.set(batch.category, existing);
+    }
+    return Array.from(grouped.entries());
+  }, [filteredBatches]);
 
   const [detailOpen, setDetailOpen] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
@@ -154,6 +289,8 @@ export default function MyPurchasesPage() {
 
   const [batchOpen, setBatchOpen] = useState(false);
   const [activeBatch, setActiveBatch] = useState<PurchaseBatch | null>(null);
+  const [highlightedBatchKey, setHighlightedBatchKey] = useState<string | null>(null);
+  const highlightTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   async function loadPurchases() {
     try {
@@ -169,6 +306,31 @@ export default function MyPurchasesPage() {
   useEffect(() => {
     loadPurchases();
   }, []);
+
+  useEffect(() => {
+    if (!highlightId || batches.length === 0) return;
+
+    const matchingBatch = batches.find((batch) =>
+      batch.logs.some((log) => log.id === highlightId),
+    );
+    if (!matchingBatch) return;
+
+    setHighlightedBatchKey(matchingBatch.key);
+    window.requestAnimationFrame(() => {
+      document
+        .querySelector(`[data-purchase-batch="${CSS.escape(matchingBatch.key)}"]`)
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+
+    if (highlightTimer.current) clearTimeout(highlightTimer.current);
+    highlightTimer.current = setTimeout(() => {
+      setHighlightedBatchKey(null);
+    }, 3800);
+
+    return () => {
+      if (highlightTimer.current) clearTimeout(highlightTimer.current);
+    };
+  }, [batches, highlightId]);
 
   async function openDetail(id: string) {
     setBatchOpen(false);
@@ -217,6 +379,55 @@ export default function MyPurchasesPage() {
     setTimeout(() => setCopiedLabel(null), 1500);
   }
 
+  async function exportPurchases(format: "txt" | "json") {
+    if (purchases.length === 0 || exporting) return;
+    setExporting(format);
+
+    try {
+      const details = await Promise.all(
+        purchases.map(async (purchase) => {
+          try {
+            return await getPurchasedSocialLog(purchase.id);
+          } catch {
+            return purchase;
+          }
+        }),
+      );
+
+      const filename = `joshseclogs-purchases-${new Date().toISOString().slice(0, 10)}.${format}`;
+      const content = format === "json"
+        ? JSON.stringify(details, null, 2)
+        : details.map((log) => {
+            const rows = "loginUsername" in log ? buildCredentialRows(log as PurchasedSocialLog) : [];
+            const credentials = rows.length > 0
+              ? rows.map((row) => `${row.label}: ${row.value}`).join("\n")
+              : "Credentials unavailable in this export.";
+            return [
+              `Category: ${CATEGORY_LABELS[log.category] ?? log.category}`,
+              `Platform: ${platformLabel(log.platform)}`,
+              `Username: ${log.username || "—"}`,
+              `Subtype: ${purchaseSubtype(log) ?? "—"}`,
+              `Price: ${money(log.price)}`,
+              `Purchased: ${log.purchasedAt ? new Date(log.purchasedAt).toLocaleString() : "—"}`,
+              credentials,
+              "-".repeat(60),
+            ].join("\n");
+          }).join("\n");
+
+      const blob = new Blob([content], { type: format === "json" ? "application/json" : "text/plain" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = filename;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+    } finally {
+      setExporting(null);
+    }
+  }
+
   if (loading) {
     return (
       <div className="flex h-96 items-center justify-center">
@@ -232,35 +443,143 @@ export default function MyPurchasesPage() {
         <p className="text-gray-500 dark:text-zinc-400">Accounts and tools you've bought</p>
       </div>
 
+      {batches.length > 0 && (
+        <section className="space-y-4 rounded-3xl border border-gray-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-[#0f172a] sm:p-5">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+            <div className="relative min-w-0 flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={17} />
+              <input
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder="Search platform, username, category..."
+                className="h-11 w-full rounded-xl border border-gray-200 bg-gray-50 pl-10 pr-4 text-sm text-gray-900 outline-none transition focus:border-orange-400 focus:ring-4 focus:ring-orange-500/10 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+              />
+            </div>
+            <label className="flex h-11 items-center gap-2 rounded-xl border border-gray-200 px-3 text-sm dark:border-zinc-700">
+              <ArrowDownUp size={15} className="text-orange-500" />
+              <span className="sr-only">Sort purchases</span>
+              <select value={sortBy} onChange={(event) => setSortBy(event.target.value as typeof sortBy)} className="bg-transparent text-gray-700 outline-none dark:text-zinc-200">
+                <option value="newest">Newest first</option>
+                <option value="oldest">Oldest first</option>
+                <option value="price-high">Price: high to low</option>
+                <option value="price-low">Price: low to high</option>
+                <option value="platform">Platform A–Z</option>
+              </select>
+            </label>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="mr-1 text-xs font-bold uppercase tracking-[0.12em] text-gray-400">Date</span>
+            {[['all', 'All time'], ['7', '7 days'], ['30', '30 days'], ['90', '90 days']].map(([value, label]) => (
+              <button key={value} onClick={() => setDateFilter(value as typeof dateFilter)} className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${dateFilter === value ? "bg-orange-500 text-white shadow-lg shadow-orange-500/20" : "bg-gray-100 text-gray-600 hover:bg-orange-50 dark:bg-zinc-800 dark:text-zinc-300"}`}>{label}</button>
+            ))}
+            <span className="ml-2 mr-1 text-xs font-bold uppercase tracking-[0.12em] text-gray-400">Platform</span>
+            <button onClick={() => setPlatformFilter("all")} className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${platformFilter === "all" ? "bg-orange-500 text-white" : "bg-gray-100 text-gray-600 dark:bg-zinc-800 dark:text-zinc-300"}`}>All</button>
+            {platformOptions.map((platform) => (
+              <button key={platform} onClick={() => setPlatformFilter(platform)} className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${platformFilter === platform ? "bg-orange-500 text-white" : "bg-gray-100 text-gray-600 dark:bg-zinc-800 dark:text-zinc-300"}`}>{platformLabel(platform)}</button>
+            ))}
+            <span className="ml-2 mr-1 text-xs font-bold uppercase tracking-[0.12em] text-gray-400">Price</span>
+            {[['all', 'All'], ['low', '< ₦10k'], ['mid', '₦10k–₦50k'], ['high', '₦50k+']].map(([value, label]) => (
+              <button key={value} onClick={() => setPriceFilter(value as typeof priceFilter)} className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${priceFilter === value ? "bg-orange-500 text-white" : "bg-gray-100 text-gray-600 dark:bg-zinc-800 dark:text-zinc-300"}`}>{label}</button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-3 dark:border-zinc-800">
+            <p className="text-xs text-gray-500 dark:text-zinc-500">Showing {filteredBatches.length} of {batches.length} purchase groups</p>
+            <div className="flex flex-wrap gap-2">
+              <button onClick={() => exportPurchases("txt")} disabled={Boolean(exporting)} className="inline-flex items-center gap-2 rounded-xl border border-gray-200 px-3 py-2 text-xs font-bold text-gray-700 transition hover:border-orange-400 hover:text-orange-500 disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-200">
+                <FileText size={14} /> {exporting === "txt" ? "Exporting…" : "Export TXT"}
+              </button>
+              <button onClick={() => exportPurchases("json")} disabled={Boolean(exporting)} className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-3 py-2 text-xs font-bold text-white transition hover:bg-orange-600 disabled:opacity-50">
+                <FileJson size={14} /> {exporting === "json" ? "Exporting…" : "Export JSON"}
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
+
       {batches.length === 0 ? (
         <div className="rounded-2xl border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#0f172a] p-10 text-center text-gray-400 dark:text-zinc-500">
           You haven't purchased any accounts yet.
         </div>
+      ) : filteredBatches.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-10 text-center text-gray-500 dark:border-zinc-700 dark:bg-[#0f172a] dark:text-zinc-400">
+          No purchases match your current search and filters.
+        </div>
       ) : (
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {batches.map((batch) => {
+        <div className="space-y-8">
+          {categorizedBatches.map(([category, categoryBatches]) => (
+            <section key={category} aria-labelledby={`purchase-category-${category}`}>
+              <div className="mb-4 flex items-center justify-between gap-4">
+                <div>
+                  <h2 id={`purchase-category-${category}`} className="text-lg font-black text-gray-900 dark:text-white">
+                    {CATEGORY_LABELS[category] ?? category}
+                  </h2>
+                  <p className="mt-1 text-xs text-gray-500 dark:text-zinc-500">
+                    {categoryBatches.length} purchase{categoryBatches.length === 1 ? "" : "s"} in this category
+                  </p>
+                </div>
+                <div className="h-px flex-1 bg-gray-200 dark:bg-zinc-800" />
+              </div>
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {categoryBatches.map((batch) => {
             const isBatch = batch.logs.length > 1;
             const representative = batch.logs[0];
             const categoryLabel = CATEGORY_LABELS[batch.category] ?? batch.platform;
             const isWorkingTool = batch.category === "ALL_WORKING_TOOLS";
-            const subLabel = batch.pageType
-              ? PAGE_TYPE_LABELS[batch.pageType] ?? batch.pageType
-              : batch.country ?? undefined;
+            const subLabel = purchaseSubtype(representative);
+            const listingImage = representative.image || categoryBanner(representative.category, representative.platform);
+            const title = purchaseTitle(representative);
 
             const totalPaid = batch.logs.reduce((sum, l) => sum + (Number(l.price) || 0), 0);
 
             return (
               <div
                 key={batch.key}
-                className="group overflow-hidden rounded-3xl border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#0f172a] shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-orange-400 hover:shadow-xl"
+                data-purchase-batch={batch.key}
+                role="button"
+                tabIndex={0}
+                onClick={(event) => {
+                  if ((event.target as HTMLElement).closest("button, a")) return;
+                  isBatch ? openBatch(batch) : openDetail(representative.id);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter" && event.key !== " ") return;
+                  event.preventDefault();
+                  isBatch ? openBatch(batch) : openDetail(representative.id);
+                }}
+                className={`group relative cursor-pointer overflow-hidden rounded-3xl border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#0f172a] shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-orange-400 hover:shadow-xl ${
+                  highlightedBatchKey === batch.key ? "purchase-highlight" : ""
+                }`}
               >
+                {highlightedBatchKey === batch.key && (
+                  <div className="purchase-highlight-label absolute left-1/2 top-3 z-10 -translate-x-1/2 rounded-full bg-yellow-300 px-3 py-1 text-[11px] font-black uppercase tracking-[0.12em] text-yellow-950 shadow-lg shadow-yellow-500/30">
+                    Just purchased
+                  </div>
+                )}
                 {/* Cover */}
                 <div className="relative flex h-40 items-center justify-center overflow-hidden bg-gradient-to-r from-orange-500 to-amber-500">
-                  <span className="text-5xl font-black text-gray-900 dark:text-white">
-                    {isWorkingTool ? "🔧" : batch.platform.charAt(0)}
-                  </span>
+                  {listingImage ? (
+                    <img
+                      src={listingImage}
+                      alt={`${title} purchased account`}
+                      className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                      onError={(event) => {
+                        const fallback = categoryBanner(representative.category, representative.platform);
+                        if (event.currentTarget.getAttribute("src") !== fallback) {
+                          event.currentTarget.src = fallback;
+                        } else {
+                          event.currentTarget.style.display = "none";
+                        }
+                      }}
+                    />
+                  ) : (
+                    <span className="text-5xl font-black text-gray-900 dark:text-white">
+                      {isWorkingTool ? "🔧" : platformLabel(batch.platform).charAt(0)}
+                    </span>
+                  )}
 
-                  <div className="absolute left-4 top-4 rounded-full bg-black/40 px-3 py-1 text-xs font-semibold text-gray-900 dark:text-white backdrop-blur">
+                  <div className="absolute left-4 top-4 rounded-full bg-black/50 px-3 py-1 text-xs font-semibold text-white backdrop-blur">
                     {categoryLabel}
                   </div>
 
@@ -287,20 +606,19 @@ export default function MyPurchasesPage() {
                 <div className="space-y-4 p-5">
                   <div>
                     <h3 className="truncate text-lg font-bold text-gray-900 dark:text-white">
-                      {isBatch ? categoryLabel : isWorkingTool ? representative.username : `@${representative.username}`}
+                      {isBatch ? categoryLabel : isWorkingTool ? representative.username : representative.username ? `@${representative.username}` : title}
                     </h3>
-                    {isBatch ? (
-                      <p className="mt-1 text-sm text-gray-400 dark:text-zinc-500">
-                        {batch.logs.length} accounts{subLabel ? ` · ${subLabel}` : ""}
-                      </p>
-                    ) : (
-                      subLabel && (
-                        <p className="mt-1 flex items-center gap-1 text-sm text-gray-400 dark:text-zinc-500">
-                          {!batch.pageType && batch.country && <MapPin size={12} />}
-                          {subLabel}
-                        </p>
-                      )
-                    )}
+                    <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-gray-400 dark:text-zinc-500">
+                      <span className="rounded-full bg-orange-500/10 px-2.5 py-1 text-xs font-semibold text-orange-500">
+                        {title}
+                      </span>
+                      {subLabel && subLabel !== title && (
+                        <span className="flex items-center gap-1 rounded-full bg-gray-100 px-2.5 py-1 text-xs dark:bg-zinc-800">
+                          {representative.country && <MapPin size={12} />}
+                          {isBatch ? `${batch.logs.length} accounts · ` : ""}{subLabel}
+                        </span>
+                      )}
+                    </div>
                   </div>
 
                   <div className="flex flex-wrap gap-2 text-xs text-gray-500 dark:text-zinc-400">
@@ -332,18 +650,21 @@ export default function MyPurchasesPage() {
               </div>
             );
           })}
+              </div>
+            </section>
+          ))}
         </div>
       )}
 
       {/* BATCH PICKER MODAL */}
       {batchOpen && activeBatch && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+          className="purchase-modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
           onClick={closeBatch}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#0f172a] p-6"
+            className="purchase-modal-panel max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#0f172a] p-6"
           >
             <div className="flex items-start justify-between">
               <div>
@@ -370,7 +691,7 @@ export default function MyPurchasesPage() {
                 >
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-gray-900 dark:text-white">
-                      {log.category === "ALL_WORKING_TOOLS" ? log.username : `@${log.username}`}
+                      {log.category === "ALL_WORKING_TOOLS" ? log.username : log.username ? `@${log.username}` : purchaseTitle(log)}
                     </p>
                     <p className="text-xs text-gray-400 dark:text-zinc-500">{money(log.price)}</p>
                   </div>
@@ -391,12 +712,12 @@ export default function MyPurchasesPage() {
       {/* DETAIL / CREDENTIALS MODAL */}
       {detailOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+          className="purchase-modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
           onClick={closeDetail}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#0f172a] p-6"
+            className="purchase-modal-panel max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#0f172a] p-6"
           >
             {detailLoading && (
               <div className="flex items-center justify-center py-16">
@@ -406,10 +727,19 @@ export default function MyPurchasesPage() {
 
             {!detailLoading && selected && (
               <>
-                <div className="flex items-start justify-between">
-                  <div>
-                    <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-                      {selected.category === "ALL_WORKING_TOOLS" ? selected.username : `@${selected.username}`}
+                <div className="flex items-start gap-3">
+                  <img
+                    src={selected.image || categoryImage(selected.category, selected.platform)}
+                    alt=""
+                    className="h-14 w-14 shrink-0 rounded-xl object-cover"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <h3 className="truncate text-lg font-semibold text-gray-900 dark:text-white">
+                      {selected.category === "ALL_WORKING_TOOLS"
+                        ? selected.username || "Working Tool"
+                        : selected.username
+                          ? `@${selected.username}`
+                          : purchaseTitle(selected)}
                     </h3>
                     <p className="mt-1 text-sm text-gray-500 dark:text-zinc-400">
                       {CATEGORY_LABELS[selected.category] ?? selected.platform}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   PackageSearch,
   Search,
@@ -22,6 +23,8 @@ import {
 } from "@/types/social-log";
 
 export default function SocialLogsPage() {
+  const router = useRouter();
+
   const {
     categories,
     logs,
@@ -148,23 +151,26 @@ export default function SocialLogsPage() {
         );
       }
 
-      await purchase(id);
+      const response = await purchase(id);
 
       /*
        * Purchase succeeded.
-       * Close the details modal and clear the selected item.
+       * Send the customer straight to My Purchases with the exact account
+       * that was just bought ready to be highlighted.
        */
       setDetailsOpen(false);
       setSelectedLog(null);
+      router.push(
+        `/dashboard/purchases?highlight=${encodeURIComponent(
+          response.account?.id ?? id,
+        )}`,
+      );
 
       /*
-       * Refresh the catalogue so the purchased item
-       * disappears and stock/category counts are current.
+       * The purchases page owns its own fresh fetch. Do not wait for a
+       * catalogue refresh here: redirect immediately after the purchase
+       * response is confirmed.
        */
-      await Promise.all([
-        loadCategories(),
-        loadLogs(),
-      ]);
     } catch (error) {
       console.error(
         "Purchase failed:",

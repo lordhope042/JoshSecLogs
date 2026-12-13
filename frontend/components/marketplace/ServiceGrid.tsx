@@ -5,6 +5,22 @@ import ServiceCardSkeleton from "./ServiceCardSkeleton";
 import { ServicePrices } from "@/types/price";
 import type { Provider } from "@/services/marketplace";
 
+// Buyers only see grade 3 and up, renumbered so grade 3 reads "Option 1".
+const FIRST_VISIBLE_GRADE = 3;
+
+function buyerOptions(items: any[]) {
+  const sorted = [...items].sort((a, b) => a.priceNgn - b.priceNgn);
+
+  // Use the backend's grade when it sends one; otherwise count from the cheapest.
+  return sorted
+    .map((item, index) => {
+      const fromLabel = /grade\s*(\d+)/i.exec(item.label ?? "")?.[1];
+      return { ...item, grade: Number(item.grade ?? fromLabel ?? index + 1) };
+    })
+    .filter((item) => item.grade >= FIRST_VISIBLE_GRADE)
+    .map((item, index) => ({ ...item, label: `Option ${index + 1}` }));
+}
+
 interface ServiceGridProps {
   prices: ServicePrices;
   selectedService?: string;
@@ -15,7 +31,7 @@ interface ServiceGridProps {
     service: string,
     activationType: string,
     price: number,
-    /** Display label of the chosen grade, e.g. "Grade 1" (SMSBower). */
+    /** Buyer-facing name of the chosen option. */
     label?: string,
     /** Friendly service name, e.g. "WhatsApp". */
     serviceName?: string,
@@ -26,7 +42,7 @@ export default function ServiceGrid({
   prices = [],
   selectedService = "",
   loading = false,
-  provider = "FIVESIM",
+  provider = "SMSBOWER",
   onBuy,
 }: ServiceGridProps) {
   if (loading) {
@@ -80,9 +96,11 @@ export default function ServiceGrid({
   // silently come out blank instead of telling the user why.
   const cards = filtered
     .map((service) => {
-      const activationTypes = service.activationTypes
-        .filter((item) => item.stock > 0)
-        .sort((a, b) => a.priceNgn - b.priceNgn);
+      const inStock = service.activationTypes.filter((item) => item.stock > 0);
+      const activationTypes =
+        provider === "SMSBOWER"
+          ? buyerOptions(inStock)
+          : inStock.sort((a, b) => a.priceNgn - b.priceNgn);
 
       if (!activationTypes.length) {
         return null;

@@ -8,6 +8,7 @@ import { AuthModule } from "./auth/auth.module";
 import { WalletModule } from "./wallet/wallet.module";
 import { PaymentsModule } from "./payment/payments.module";
 import { OrdersModule } from "./orders/orders.module";
+import { BoostingModule } from "./boosting/boosting.module";
 
 import { FiveSimModule } from "./providers/fivesim/fivesim.module";
 import { SmsBowerModule } from "./providers/smsbower/smsbower.module";
@@ -47,6 +48,9 @@ import { NotificationModule } from "./notifications/notification.module";
 
     /* Orders */
     OrdersModule,
+
+    /* Social Boosting */
+    BoostingModule,
 
     /* Marketplace */
     MarketplaceModule,

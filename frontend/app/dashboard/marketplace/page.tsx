@@ -15,7 +15,7 @@ import type { Provider } from "@/services/marketplace";
 export default function MarketplacePage() {
   const router = useRouter();
 
-  const [provider, setProvider] = useState<Provider>("FIVESIM");
+  const provider: Provider = "SMSBOWER";
   const [country, setCountry] = useState("");
   const [selectedService, setSelectedService] = useState("");
   const [selectedActivationType, setSelectedActivationType] = useState("");
@@ -50,29 +50,6 @@ export default function MarketplacePage() {
     loadBalance();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  /*
-  =====================================
-      PROVIDER CHANGE
-  =====================================
-  Switching provider means the whole country/service catalog changes
-  underneath — 5sim and GrizzySMS use entirely different country and
-  service codes, so any prior selection is no longer valid and must
-  be cleared before reloading the country list for the new provider.
-  */
-
-  async function handleProvider(value: Provider) {
-    setProvider(value);
-
-    setCountry("");
-    setSelectedService("");
-    setSelectedActivationType("");
-    setSelectedActivationLabel("");
-    setSelectedServiceName("");
-    setSelectedPrice(0);
-
-    await loadCountries(value);
-  }
 
   /*
   =====================================
@@ -154,10 +131,8 @@ export default function MarketplacePage() {
       <MarketplaceHeader
         countries={countries}
         products={products}
-        provider={provider}
         country={country}
         service={selectedService}
-        onProviderChange={handleProvider}
         onCountryChange={handleCountry}
         onServiceChange={setSelectedService}
       />

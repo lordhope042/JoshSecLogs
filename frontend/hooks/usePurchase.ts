@@ -10,7 +10,7 @@ export function usePurchase() {
     country: string,
     operator: string,
     product: string,
-    provider: Provider = "FIVESIM",
+    provider: Provider = "SMSBOWER",
   ) {
     setLoading(true);
     const payload = { provider, country, operator, product };

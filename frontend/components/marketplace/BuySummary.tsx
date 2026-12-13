@@ -59,7 +59,7 @@ const money = (amount = 0): string =>
  */
 const formatActivation = (value?: string) =>
   value && /^\d+(\.\d+)?$/.test(value.trim())
-    ? `Grade ${value.trim()}`
+    ? "Standard"
     : value;
 
 const displayValue = (value?: string) => value?.trim() || "—";

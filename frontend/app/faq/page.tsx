@@ -44,7 +44,7 @@ const FAQ_CATEGORIES = [
     questions: [
       {
         q: "How quickly will I receive my SMS?",
-        a: "SMS messages are typically delivered within seconds of the sender dispatching them. Our system polls the 5sim provider continuously and displays incoming messages in real-time on your Orders page.",
+        a: "SMS messages are typically delivered within seconds of the sender dispatching them. Our system polls the SMS provider continuously and displays incoming messages in real-time on your Orders page.",
       },
       {
         q: "How long do numbers stay active?",

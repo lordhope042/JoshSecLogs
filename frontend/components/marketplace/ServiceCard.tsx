@@ -51,7 +51,7 @@ export default function ServiceCard({
   service,
   name,
   activationTypes,
-  provider = "FIVESIM",
+  provider = "SMSBOWER",
   onBuy,
 }: ServiceCardProps) {
   const displayName = name ?? service;
@@ -88,7 +88,7 @@ export default function ServiceCard({
         {selectedActivation ? (
           <div className="rounded-2xl border border-gray-200 dark:border-zinc-800 bg-white/60 dark:bg-zinc-950/60 p-4">
             <label className="mb-2 block text-xs font-semibold text-gray-500 dark:text-zinc-400">
-              Option / grade
+              Option
             </label>
             <select
               value={selectedActivation.activationType}
@@ -97,7 +97,7 @@ export default function ServiceCard({
             >
               {sortedActivations.map((activation, index) => (
                 <option key={activation.activationType} value={activation.activationType}>
-                  {activation.label ?? (provider === "SMSBOWER" ? `Grade ${index + 1}` : activation.activationType)}
+                  {activation.label ?? `Option ${index + 1}`}
                 </option>
               ))}
             </select>
@@ -118,7 +118,7 @@ export default function ServiceCard({
                 service,
                 selectedActivation.activationType,
                 selectedActivation.priceNgn,
-                selectedActivation.label ?? (provider === "SMSBOWER" ? `Grade ${sortedActivations.indexOf(selectedActivation) + 1}` : undefined),
+                selectedActivation.label,
                 displayName,
               )}
               className="mt-4 w-full rounded-xl bg-orange-500 py-2.5 font-semibold text-black transition hover:bg-orange-400 disabled:cursor-not-allowed disabled:bg-zinc-700 disabled:text-zinc-400"

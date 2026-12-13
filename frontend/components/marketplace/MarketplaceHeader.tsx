@@ -6,7 +6,6 @@
 // export lives in "@/types/country". The old import would fail the
 // TypeScript build.
 import { Country } from "@/types/country";
-import type { Provider } from "@/services/marketplace";
 
 interface Product {
   id?: string;
@@ -19,30 +18,20 @@ interface Props {
   countries: Country[] | any[];
   products?: Product[];
 
-  provider: Provider;
   country: string;
   service: string;
 
-  onProviderChange: (value: Provider) => void;
   onCountryChange: (value: string) => void;
   onServiceChange: (value: string) => void;
 
   disabled?: boolean;
 }
 
-// GRIZZYSMS removed — only two providers are offered now.
-const PROVIDERS: { value: Provider; label: string; recommended?: boolean }[] = [
-  { value: "FIVESIM", label: "Provider 1" },
-  { value: "SMSBOWER", label: "Provider 2" },
-];
-
 export default function MarketplaceHeader({
   countries = [],
   products = [],
-  provider,
   country,
   service,
-  onProviderChange,
   onCountryChange,
   onServiceChange,
   disabled = false,
@@ -62,40 +51,8 @@ export default function MarketplaceHeader({
         </h1>
 
         <p className="mt-2 text-gray-500 dark:text-zinc-400">
-          Select a provider, country and service to continue.
+          Select a country and service to continue.
         </p>
-      </div>
-
-      {/* Provider */}
-      <div className="mb-6">
-        <label className="mb-2 block text-sm font-medium text-gray-500 dark:text-zinc-400">
-          Provider
-        </label>
-
-        <div className="grid grid-cols-2 gap-3">
-          {PROVIDERS.map((p) => (
-            <div key={p.value} className="flex flex-col gap-1">
-              <button
-                type="button"
-                disabled={disabled}
-                onClick={() => onProviderChange(p.value)}
-                className={`h-12 rounded-xl border px-4 text-sm font-semibold transition ${
-                  provider === p.value
-                    ? "border-orange-500 bg-orange-500/10 text-orange-500"
-                    : "border-gray-300 dark:border-zinc-700 bg-gray-50 dark:bg-[#0F172A] text-gray-500 dark:text-zinc-400 hover:border-orange-500/40"
-                } disabled:cursor-not-allowed disabled:opacity-60`}
-              >
-                {p.label}
-              </button>
-
-              {p.recommended && (
-                <span className="text-center text-xs font-medium text-orange-500">
-                  Recommended
-                </span>
-              )}
-            </div>
-          ))}
-        </div>
       </div>
 
       <div className="grid gap-5 md:grid-cols-2">

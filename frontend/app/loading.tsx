@@ -1,7 +1,6 @@
-import BrandLoader from "@/components/brand/BrandLoader";
+import PageSkeleton from "@/components/ui/PageSkeleton";
 
-// Shown automatically by Next.js while any page without its own
-// loading.tsx is loading (home, shop, login, register, admin, ...).
+// Covers public, auth, shop, and other root-level route transitions.
 export default function Loading() {
-  return <BrandLoader fullscreen />;
+  return <PageSkeleton fullscreen variant="public" label="Loading page" />;
 }

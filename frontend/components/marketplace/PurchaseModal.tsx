@@ -75,7 +75,7 @@ const displayValue = (value?: string) =>
  */
 const formatActivation = (value?: string) =>
   value && /^\d+(\.\d+)?$/.test(value.trim())
-    ? `Grade ${value.trim()}`
+    ? "Standard"
     : value;
 
 /* ==========================================================
@@ -101,12 +101,7 @@ export default function PurchaseModal({
 }: PurchaseModalProps) {
   if (!open) return null;
 
-  const providerLabel =
-    provider === "SMSBOWER"
-      ? "Provider 2"
-      : provider === "GRIZZYSMS"
-      ? "Provider 3"
-      : "Provider 1";
+  const providerLabel = "Standard";
 
   const insufficient = wallet < price;
 

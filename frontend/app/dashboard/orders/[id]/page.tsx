@@ -60,7 +60,7 @@ function money(value: unknown) {
 function providerLabel(value: unknown) {
   const provider = String(value || "").toUpperCase();
   if (provider === "FIVESIM") return "Provider 1";
-  if (provider === "SMSBOWER") return "Provider 2";
+  if (provider === "SMSBOWER") return "Standard";
   if (provider === "GRIZZYSMS") return "Provider 3";
   return "Provider";
 }

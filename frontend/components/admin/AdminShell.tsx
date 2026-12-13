@@ -2,10 +2,10 @@
 
 import { ReactNode, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2 } from "lucide-react";
 
 import AdminSidebar from "./AdminSidebar";
 import AdminTopbar from "./AdminTopbar";
+import PageSkeleton from "@/components/ui/PageSkeleton";
 import api from "@/lib/axios";
 
 interface Props {
@@ -40,11 +40,7 @@ export default function AdminShell({ children }: Props) {
   }, [router]);
 
   if (checking) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-gray-50 dark:bg-[#0B1220]">
-        <Loader2 className="h-10 w-10 animate-spin text-orange-500" />
-      </div>
-    );
+    return <PageSkeleton fullscreen variant="admin" label="Checking admin access" />;
   }
 
   if (!authorized) {

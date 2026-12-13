@@ -117,7 +117,7 @@ export const WIZARD_GROUPS: GroupConfig[] = [
       { value: "MONTHS_OLD", label: "Months Old Instagram" },
       { value: "EMPTY_AGED", label: "Empty Aged Instagram", followers: 0 },
       { value: "AGED_500", label: "Aged Instagram with 500+", followers: 500 },
-      // { value: "AGED_1K", label: "Aged Instagram with 1K+", followers: 1000 }, // REMOVED
+      { value: "AGED_1K", label: "Aged Instagram with 1K+", followers: 1000 },
     ],
   },
   {
@@ -174,7 +174,7 @@ export const WIZARD_GROUPS: GroupConfig[] = [
   {
     value: "WEBSITE",
     label: "Website Creation",
-    platforms: ["VPN"],
+    platforms: ["WEBSITE"],
     category: "WEBSITE_CREATION",
     websiteTypes: [
       { value: "LOGS_WEBSITE", label: "Logs Website" },

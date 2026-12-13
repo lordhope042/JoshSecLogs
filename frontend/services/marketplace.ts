@@ -16,20 +16,20 @@ export const MarketplaceAPI = {
   =====================================
   */
 
-  countries(provider: Provider = "FIVESIM") {
+  countries(provider: Provider = "SMSBOWER") {
     return api.get("/marketplace/countries", {
       params: { provider },
     });
   },
 
-  products(country: string, provider: Provider = "FIVESIM") {
+  products(country: string, provider: Provider = "SMSBOWER") {
     return api.get(
       `/marketplace/products/${country}`,
       { params: { provider } },
     );
   },
 
-  prices(country: string, provider: Provider = "FIVESIM") {
+  prices(country: string, provider: Provider = "SMSBOWER") {
     return api.get(
       `/marketplace/prices/${country}`,
       { params: { provider } },

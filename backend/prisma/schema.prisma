@@ -7,6 +7,7 @@ datasource db {
 }
 
 model User {
+  boostingOrders BoostingOrder[]
   id                  String              @id @default(uuid())
   name                String
   username            String?             @unique
@@ -67,7 +68,6 @@ model WalletTransaction {
   @@index([createdAt])
 }
 
-
 model VirtualAccount {
   id            String   @id @default(uuid())
   userId        String
@@ -79,7 +79,7 @@ model VirtualAccount {
   updatedAt     DateTime @updatedAt
   user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  // One account per bank per user — a user can hold both a 9psb AND a
+  // One account per bank per user â€” a user can hold both a 9psb AND a
   // kuda account, but not two of the same bank.
   @@unique([userId, bank])
   @@index([userId])
@@ -125,11 +125,11 @@ model SocialLog {
   websiteType     WebsiteType?
   workingToolType WorkingToolType?
   toolLink        String?
-  /// ICLOUD — "2000-01-01" format
+  /// ICLOUD â€” "2000-01-01" format
   dateOfBirth     String?
-  /// ICLOUD — number that receives SMS, e.g. +16204707136
+  /// ICLOUD â€” number that receives SMS, e.g. +16204707136
   smsNumber       String?
-  /// ICLOUD — per-account URL to read SMS (api1997 smsrecord link)
+  /// ICLOUD â€” per-account URL to read SMS (api1997 smsrecord link)
   smsLink         String?
   buyer           User?              @relation("PurchasedSocialLogs", fields: [buyerId], references: [id])
 
@@ -394,4 +394,89 @@ enum WorkingToolType {
 enum SocialLogStatus {
   AVAILABLE
   SOLD
+}
+
+enum BoostingOrderStatus {
+  PENDING
+  IN_PROGRESS
+  PROCESSING
+  COMPLETED
+  PARTIAL
+  CANCELED
+  FAILED
+}
+
+/// A service (followers / likes / views / comments â¦) mirrored from a panel.
+/// The catalogue is synced on demand and refreshed by admins, so historical
+/// orders keep their original name even after a panel retires a service.
+model BoostingService {
+  id            String   @id @default(cuid())
+  provider      String // "JAP" | "PEAKERR"
+  serviceId     Int // the panel's own numeric service id
+  name          String
+  type          String // Default, Package, Custom Comments, Mentions â¦
+  category      String
+  rateUsd       Decimal  @db.Decimal(18, 6) // USD per 1000 units
+  min           Int      @default(1)
+  max           Int      @default(1)
+  refill        Boolean  @default(false)
+  cancel        Boolean  @default(false)
+  dripfeed      Boolean  @default(false)
+  active        Boolean  @default(true)
+  markupPercent Float? // per-service override of the provider markup
+  syncedAt      DateTime @default(now())
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([provider, serviceId])
+  @@index([provider, active])
+  @@index([provider, category])
+  @@index([name])
+  @@map("boosting_services")
+}
+
+/// One placed boosting order. `providerOrderId` is the panel's order id.
+model BoostingOrder {
+  id              String              @id @default(cuid())
+  userId          String
+  user            User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider        String
+  serviceId       Int
+  serviceName     String
+  category        String
+  serviceType     String
+  link            String              @db.Text
+  quantity        Int
+  providerOrderId String?
+  providerCostUsd Decimal?            @db.Decimal(18, 6)
+  chargeUsd       Decimal?            @db.Decimal(18, 6)
+  sellingPriceNgn Decimal             @db.Decimal(18, 2)
+  status          BoostingOrderStatus @default(PENDING)
+  providerStatus  String?
+  startCount      Int?
+  remains         Int?
+  currency        String              @default("USD")
+  refillId        String?
+  refillStatus    String?
+  refundedAt      DateTime?
+  lastSyncedAt    DateTime?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([provider, status])
+  @@index([providerOrderId])
+  @@index([createdAt])
+  @@map("boosting_orders")
+}
+
+/// Per-provider admin switches: on/off + default markup percentage.
+model BoostingProviderSetting {
+  provider      String   @id
+  enabled       Boolean  @default(true)
+  markupPercent Float    @default(25)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@map("boosting_provider_settings")
 }

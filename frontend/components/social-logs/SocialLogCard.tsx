@@ -11,6 +11,7 @@ import {
   Layers,
 } from "lucide-react";
 
+import { categoryBanner } from "@/shared/category-images";
 import { SocialLog, SocialLogCategoryValue, SocialLogPageType } from "@/types/social-log";
 
 export interface SocialLogStockGroup {
@@ -210,27 +211,6 @@ interface Props {
 
 const money = (price?: number) => `₦${Number(price ?? 0).toLocaleString()}`;
 
-const PLATFORM_LOGOS: Record<string, string> = {
-  FACEBOOK: "https://cdn.simpleicons.org/facebook/0866FF",
-  FACEBOOK_PAGE: "https://cdn.simpleicons.org/facebook/0866FF",
-  INSTAGRAM: "https://cdn.simpleicons.org/instagram/E4405F",
-  INSTAGRAM_FOLLOWERS: "https://cdn.simpleicons.org/instagram/E4405F",
-  TIKTOK: "https://cdn.simpleicons.org/tiktok/000000",
-  TIKTOK_COUNTRY: "https://cdn.simpleicons.org/tiktok/000000",
-  TIKTOK_FOLLOWERS: "https://cdn.simpleicons.org/tiktok/000000",
-  TWITTER: "https://cdn.simpleicons.org/x/000000",
-  X: "https://cdn.simpleicons.org/x/000000",
-  TELEGRAM: "https://cdn.simpleicons.org/telegram/26A5E4",
-  GMAIL: "https://cdn.simpleicons.org/gmail/EA4335",
-  YOUTUBE: "https://cdn.simpleicons.org/youtube/FF0000",
-};
-
-function platformLogoUrl(platform: string, category: string): string | undefined {
-  const key = platform.toUpperCase().replace(/[^A-Z0-9]/g, "");
-  const categoryKey = category.toUpperCase().replace(/[^A-Z0-9]/g, "");
-  return PLATFORM_LOGOS[key] ?? PLATFORM_LOGOS[categoryKey];
-}
-
 function HighlightedText({ text, query }: { text: string; query?: string }) {
   if (!query?.trim()) return <>{text}</>;
   const idx = text.toLowerCase().indexOf(query.trim().toLowerCase());
@@ -360,7 +340,9 @@ export default function SocialLogCard({ group, onView, searchQuery }: Props) {
   const isWorkingTool = group.category === "ALL_WORKING_TOOLS";
 
   const categoryLabel = CATEGORY_LABELS[group.category] ?? group.platform;
-  const platformLogo = platformLogoUrl(group.platform, group.category);
+  const platformLogo = categoryBanner(group.category, group.platform);
+  const hasUploadedPhoto = Boolean(representative?.image && !/\.svg(?:$|\?)/i.test(representative.image));
+  const coverImage = hasUploadedPhoto ? representative?.image : platformLogo;
   const subLabel = group.subType ?? (group.pageType ? PAGE_TYPE_LABELS[group.pageType] ?? group.pageType : group.country ?? undefined);
 
   const heading = (() => {
@@ -417,19 +399,17 @@ export default function SocialLogCard({ group, onView, searchQuery }: Props) {
     >
       {/* Cover */}
 
-      <div className="relative h-24 overflow-hidden bg-zinc-100 dark:bg-zinc-800">
-        {representative?.image ? (
+      <div className="relative h-32 overflow-hidden bg-zinc-100 dark:bg-zinc-800">
+        {coverImage ? (
           <img
-            src={representative.image}
+            src={coverImage}
             alt={categoryLabel}
-            className={`
-              h-full
-              w-full
-              object-cover
-              transition-transform
-              duration-500
-              ${isSold ? "grayscale" : "group-hover:scale-105"}
-            `}
+            className={`h-full w-full object-cover transition-transform duration-500 ${isSold ? "grayscale" : "group-hover:scale-105"}`}
+            onError={(event) => {
+              if (event.currentTarget.src !== "/social-logs/social-platforms.jpg") {
+                event.currentTarget.src = "/social-logs/social-platforms.jpg";
+              }
+            }}
           />
         ) : (
           <div className="flex h-full items-center justify-center bg-zinc-100 dark:bg-zinc-800">
@@ -447,7 +427,7 @@ export default function SocialLogCard({ group, onView, searchQuery }: Props) {
           </div>
         )}
 
-        <div className="absolute left-4 top-4 rounded-full bg-black/40 px-3 py-1 text-xs font-semibold text-gray-900 dark:text-white backdrop-blur">
+        <div className="absolute left-4 top-4 rounded-full bg-black/50 px-3 py-1 text-xs font-semibold text-white backdrop-blur">
           {categoryLabel}
         </div>
 

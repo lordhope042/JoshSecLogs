@@ -14,7 +14,7 @@ We do not collect or store your full payment card details — all payment proces
     title: "2. How We Use Your Information",
     content: `We use your information to provide and improve our services, including authenticating your account, processing transactions, delivering purchased virtual numbers and social accounts, and communicating with you about your orders and account status. We also use your data to detect and prevent fraud, comply with legal obligations, and provide customer support.
 
-We do not sell, rent, or trade your personal information to third parties. We may share limited data with our service providers (such as Paystack and 5sim) who help us operate the platform, but only to the extent necessary to provide the services you requested.`,
+We do not sell, rent, or trade your personal information to third parties. We may share limited data with our service providers (such as Paystack and our SMS provider) who help us operate the platform, but only to the extent necessary to provide the services you requested.`,
   },
   {
     title: "3. Data Security",

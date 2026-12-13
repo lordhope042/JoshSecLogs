@@ -18,8 +18,7 @@ import {
   Menu,
   X,
   ChevronLeft,
-  ChevronRight,
-} from "lucide-react";
+  ChevronRight, Sparkles, Rocket } from 'lucide-react';
 
 const menuItems = [
   { title: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
@@ -27,6 +26,8 @@ const menuItems = [
   { title: "Social Logs", href: "/dashboard/social-logs", icon: ShieldCheck },
   { title: "Orders", href: "/dashboard/orders", icon: ShoppingBag },
   { title: "Wallet", href: "/dashboard/wallet", icon: Wallet },
+  { title: "Boost Socials", href: "/dashboard/boosting", icon: Sparkles },
+  { title: "My Boost Orders", href: "/dashboard/boosting/orders", icon: Rocket },
   { title: "Transactions", href: "/dashboard/transactions", icon: History },
   { title: "Referrals", href: "/dashboard/referrals", icon: Users },
   { title: "API Keys", href: "/dashboard/api", icon: KeyRound },
