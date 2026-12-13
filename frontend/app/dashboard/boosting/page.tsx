@@ -127,36 +127,38 @@ function targetTypeFor(service: BoostingService): string | null {
 
 type PackageChoice = {
   service: BoostingService;
-  label: 'Recommended' | 'Lowest price';
+  label: 'Cheapest' | 'Mid-range' | 'Premium';
 };
-
-function recommendationScore(service: BoostingService): number {
-  const text = `${service.name} ${service.type} ${service.category}`;
-  const explicitlyPremium = /\b(?:premium|high[\s-]?quality|high[\s-]?grade|hq|real|organic)\b/i.test(text);
-  return (service.refill ? 2 : 0) + (explicitlyPremium ? 3 : 0);
-}
 
 function curatedPackages(services: BoostingService[]): PackageChoice[] {
   if (services.length === 0) return [];
 
-  const recommended = [...services].sort(
-    (a, b) =>
-      recommendationScore(b) - recommendationScore(a) ||
-      a.pricePer1000Ngn - b.pricePer1000Ngn ||
-      a.minPriceNgn - b.minPriceNgn,
-  )[0];
-
-  const lowestPrice = [...services].sort(
+  const sorted = [...services].sort(
     (a, b) =>
       a.pricePer1000Ngn - b.pricePer1000Ngn ||
-      a.minPriceNgn - b.minPriceNgn,
-  )[0];
-
-  const choices: PackageChoice[] = [{ service: recommended, label: 'Recommended' }];
-  if (lowestPrice.id !== recommended.id) {
-    choices.push({ service: lowestPrice, label: 'Lowest price' });
+      a.minPriceNgn - b.minPriceNgn ||
+      a.id - b.id,
+  );
+  if (sorted.length === 1) return [{ service: sorted[0], label: 'Cheapest' }];
+  if (sorted.length === 2) {
+    return [
+      { service: sorted[0], label: 'Cheapest' },
+      { service: sorted[1], label: 'Premium' },
+    ];
   }
-  return choices;
+
+  const midpointRate = (sorted[0].pricePer1000Ngn + sorted[sorted.length - 1].pricePer1000Ngn) / 2;
+  const midRange = sorted.slice(1, -1).reduce((best, candidate) =>
+    Math.abs(candidate.pricePer1000Ngn - midpointRate) < Math.abs(best.pricePer1000Ngn - midpointRate)
+      ? candidate
+      : best,
+  );
+
+  return [
+    { service: sorted[0], label: 'Cheapest' },
+    { service: midRange, label: 'Mid-range' },
+    { service: sorted[sorted.length - 1], label: 'Premium' },
+  ];
 }
 
 function supportsMassOrder(service: BoostingService): boolean {
@@ -178,6 +180,7 @@ export default function BoostingPage() {
     loadingServices,
     error,
     clearError,
+    refreshServices,
   } = useBoostingCatalogue();
 
   const [selectedPlatform, setSelectedPlatform] = useState<string | null>(null);
@@ -331,11 +334,16 @@ export default function BoostingPage() {
             );
           })}
         </div>
-        {activeProvider && (
-          <p className="mt-2 text-[11px] text-slate-500">
-            Prices include a {activeProvider.markupPercent}% service fee.
-          </p>
-        )}
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+          {activeProvider ? (
+            <p className="text-[11px] text-slate-500">Prices include a {activeProvider.markupPercent}% service fee.</p>
+          ) : <span />}
+          {provider && (
+            <button type="button" onClick={() => void refreshServices()} disabled={loadingServices} className="text-[11px] font-semibold text-orange-600 underline-offset-2 hover:underline disabled:opacity-50 dark:text-orange-300">
+              {loadingServices ? 'Refreshing catalogue…' : 'Refresh catalogue'}
+            </button>
+          )}
+        </div>
       </section>
 
       <div className="mt-5 grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(290px,0.8fr)]">
@@ -440,47 +448,49 @@ export default function BoostingPage() {
         )}
 
         {selectedPlatform && selectedBoostType && (!requiresTargetChoice || selectedTargetType) && (!requiresReactionChoice || selectedReaction) && (
-          <label className="block">
-            <span className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">{(requiresTargetChoice ? 3 : 2) + (requiresReactionChoice ? 1 : 0) + 1}. Choose a package</span>
-            <select
-              value={selectedPackage ? String(selectedPackage.service.id) : ''}
-              onChange={(event) => {
-                const serviceId = Number(event.target.value);
-                const choice = visiblePackages.find((item) => item.service.id === serviceId) ?? null;
-                setSelectedPackage(choice);
-                setOrderMode(null);
-              }}
-              disabled={loadingServices || visiblePackages.length === 0}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm text-slate-900 outline-none transition focus:border-orange-400 disabled:opacity-50 dark:border-slate-700 dark:bg-[#071321] dark:text-white"
-            >
-              <option value="" disabled>{loadingServices ? 'Loading packages…' : 'Select a package'}</option>
-              {visiblePackages.map(({ service, label }) => (
-                <option key={service.id} value={service.id}>
-                  {label} · ₦{service.pricePer1000Ngn.toLocaleString()} per 1,000{service.refill ? ' · Refill available' : ''}
-                </option>
-              ))}
-            </select>
-            {!loadingServices && visiblePackages.length === 0 && (
-              <span className="mt-1 block text-[11px] text-slate-500">No packages are available for this boost.</span>
+          <fieldset className="block">
+            <legend className="mb-2 text-xs font-semibold text-slate-700 dark:text-slate-300">{(requiresTargetChoice ? 3 : 2) + (requiresReactionChoice ? 1 : 0) + 1}. Choose one of up to three packages</legend>
+            {visiblePackages.length > 0 ? (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" role="radiogroup" aria-label="Boost package price tiers">
+                {visiblePackages.map(({ service, label }) => {
+                  const isSelected = selectedPackage?.service.id === service.id;
+                  const tierText = label === 'Cheapest' ? 'Lowest available rate' : label === 'Mid-range' ? 'Balanced price option' : 'Highest available rate';
+                  return (
+                    <button
+                      key={service.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={isSelected}
+                      onClick={() => {
+                        setSelectedPackage({ service, label });
+                        setOrderMode(null);
+                      }}
+                      className={`flex h-full flex-col rounded-2xl border p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-orange-400 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${isSelected ? 'border-orange-500 bg-orange-500/10 shadow-sm ring-1 ring-orange-500/30' : 'border-slate-200 bg-white dark:border-slate-700 dark:bg-[#071321]'}`}
+                    >
+                      <span className="flex w-full items-center justify-between gap-2">
+                        <span className="text-xs font-bold uppercase tracking-wide text-slate-700 dark:text-slate-200">{label}</span>
+                        {isSelected && <span className="text-[10px] font-semibold text-orange-600 dark:text-orange-300">Selected</span>}
+                      </span>
+                      <span className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">{tierText}</span>
+                      <span className="mt-3 text-xl font-black text-slate-950 dark:text-white">₦{service.pricePer1000Ngn.toLocaleString()}</span>
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400">per 1,000</span>
+                      <span className="mt-3 line-clamp-2 text-xs font-medium text-slate-700 dark:text-slate-200">{service.name}</span>
+                      <span className="mt-auto pt-3 text-[10px] text-slate-500 dark:text-slate-400">Min {service.min.toLocaleString()} · {service.refill ? 'Refill available' : 'No refill'}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <span className="block rounded-xl border border-dashed border-slate-300 px-3 py-4 text-[11px] text-slate-500 dark:border-slate-700">
+                {loadingServices ? 'Loading available packages…' : 'No packages are available for this boost.'}
+              </span>
             )}
-          </label>
+          </fieldset>
         )}
 
         {selectedPackage && (
-          <div className="border-t border-slate-200 pt-3 dark:border-slate-800">
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
-              <span>{selectedPackage.label}{selectedTargetType && selectedTargetType !== 'Not specified' ? ` · ${selectedTargetType}` : ''} · min {selectedPackage.service.min.toLocaleString()} · {selectedPackage.service.refill ? 'Refill available' : 'No refill'}</span>
-              {!supportsMassOrder(selectedPackage.service) && <span>Use Single Order for this package.</span>}
-            </div>
-            <button
-              type="button"
-              onClick={() => setOrderMode('mass')}
-              disabled={!supportsMassOrder(selectedPackage.service)}
-              className="w-full rounded-lg border border-orange-500/50 bg-orange-500/10 px-3 py-2.5 text-sm font-semibold text-slate-900 transition hover:bg-orange-500/20 disabled:cursor-not-allowed disabled:opacity-40 dark:text-white"
-            >
-              Mass Order
-            </button>
-            <p className="text-center text-[11px] text-slate-500">Single-order checkout is available in the summary panel.</p>
+          <div className="border-t border-slate-200 pt-3 text-[11px] text-slate-500 dark:border-slate-800">
+            Selected package: {selectedPackage.label} · min {selectedPackage.service.min.toLocaleString()} · {selectedPackage.service.refill ? 'refill available' : 'no refill'}.
           </div>
         )}
       </section>
@@ -530,19 +540,47 @@ export default function BoostingPage() {
           </div>
         )}
         {activeProvider && <p className="mt-3 text-[11px] text-slate-500 dark:text-slate-400">Provider fee: {activeProvider.markupPercent}%</p>}
-        {selectedPackage && provider && orderMode !== 'mass' && (
+        {selectedPackage && provider && (
           <div className="mt-5 border-t border-slate-200 pt-4 dark:border-slate-800">
-            {orderMode !== 'single' && (
-              <button
-                type="button"
-                onClick={() => setOrderMode('single')}
-                className="w-full rounded-lg bg-orange-500 px-4 py-3 text-sm font-semibold text-white transition hover:bg-orange-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2"
-              >
-                Enter details &amp; checkout
-              </button>
+            {orderMode === null && (
+              <>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">Choose how to order</h3>
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Review your target and quantity, then confirm the quoted wallet payment.</p>
+                <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    onClick={() => setOrderMode('single')}
+                    className="rounded-xl bg-orange-500 px-4 py-3 text-left text-sm font-semibold text-white transition hover:bg-orange-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+                  >
+                    Single order
+                    <span className="mt-1 block text-[11px] font-normal text-orange-50">One target link</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setOrderMode('mass')}
+                    disabled={!supportsMassOrder(selectedPackage.service)}
+                    className="rounded-xl border border-orange-500/50 bg-orange-500/10 px-4 py-3 text-left text-sm font-semibold text-slate-900 transition hover:bg-orange-500/20 disabled:cursor-not-allowed disabled:opacity-40 dark:text-white"
+                  >
+                    Mass order
+                    <span className="mt-1 block text-[11px] font-normal text-slate-500 dark:text-slate-400">
+                      {supportsMassOrder(selectedPackage.service) ? 'Multiple target links' : 'Not available for this service'}
+                    </span>
+                  </button>
+                </div>
+              </>
             )}
             {orderMode === 'single' && (
               <ServiceOrderModal
+                inline
+                provider={provider}
+                service={selectedPackage.service}
+                packageTitle={`${selectedPackage.label} ${selectedPlatform} ${reactionFlow && selectedReaction ? `${REACTION_OPTIONS.find((row) => row.value === selectedReaction)?.emoji} ${selectedReaction.toLowerCase()}` : selectedBoostType?.toLowerCase()}${selectedTargetType && selectedTargetType !== 'Not specified' ? ` · ${selectedTargetType}` : ''}`}
+                onClose={() => setOrderMode(null)}
+                onPlaced={() => setPlaced(true)}
+              />
+            )}
+            {orderMode === 'mass' && (
+              <MassOrderModal
                 inline
                 provider={provider}
                 service={selectedPackage.service}
@@ -556,15 +594,6 @@ export default function BoostingPage() {
       </aside>
       </div>
 
-      {selectedPackage && provider && orderMode === 'mass' && (
-        <MassOrderModal
-          provider={provider}
-          service={selectedPackage.service}
-          packageTitle={`${selectedPackage.label} ${selectedPlatform} ${reactionFlow && selectedReaction ? `${REACTION_OPTIONS.find((row) => row.value === selectedReaction)?.emoji} ${selectedReaction.toLowerCase()}` : selectedBoostType?.toLowerCase()}${selectedTargetType && selectedTargetType !== 'Not specified' ? ` · ${selectedTargetType}` : ''}`}
-          onClose={() => setOrderMode(null)}
-          onPlaced={() => setPlaced(true)}
-        />
-      )}
     </div>
   );
 }

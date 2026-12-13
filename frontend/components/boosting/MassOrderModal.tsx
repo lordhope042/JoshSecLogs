@@ -24,6 +24,7 @@ interface Props {
   packageTitle: string;
   onClose: () => void;
   onPlaced: () => void;
+  inline?: boolean;
 }
 
 export default function MassOrderModal({
@@ -32,6 +33,7 @@ export default function MassOrderModal({
   packageTitle,
   onClose,
   onPlaced,
+  inline = false,
 }: Props) {
   const [targetsText, setTargetsText] = useState('');
   const [quantity, setQuantity] = useState<number>(service.min);
@@ -149,8 +151,8 @@ export default function MassOrderModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4">
-      <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-[#0a1725] sm:rounded-2xl">
+    <div className={inline ? 'w-full' : 'fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4'}>
+      <div className={inline ? 'w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#0a1725]' : 'max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-[#0a1725] sm:rounded-2xl'}>
         <div className="flex items-start justify-between gap-4 border-b border-slate-200 p-5 dark:border-slate-800">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-wider text-orange-600 dark:text-orange-400">

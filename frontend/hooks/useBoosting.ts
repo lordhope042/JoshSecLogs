@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
   cancelBoostingOrder,
@@ -34,6 +34,39 @@ function messageOf(error: unknown): string {
   );
 }
 
+const PROVIDER_CACHE_TTL_MS = 60_000;
+const SERVICE_CACHE_TTL_MS = 90_000;
+let providersCache: { rows: BoostingProvider[]; updatedAt: number } | null = null;
+let providersRequest: Promise<BoostingProvider[]> | null = null;
+const catalogueCache = new Map<BoostingProviderId, { rows: BoostingService[]; updatedAt: number }>();
+const catalogueRequests = new Map<string, Promise<BoostingService[]>>();
+
+function loadProviders(): Promise<BoostingProvider[]> {
+  if (providersRequest) return providersRequest;
+  providersRequest = getBoostingProviders()
+    .then((rows) => {
+      providersCache = { rows, updatedAt: Date.now() };
+      return rows;
+    })
+    .finally(() => { providersRequest = null; });
+  return providersRequest;
+}
+
+function loadCatalogue(provider: BoostingProviderId, live = false): Promise<BoostingService[]> {
+  const requestKey = `${provider}:${live ? 'live' : 'cached'}`;
+  const existing = catalogueRequests.get(requestKey);
+  if (existing) return existing;
+
+  const request = getBoostingServices({ provider, ...(live ? { live: true } : {}) })
+    .then((rows) => {
+      catalogueCache.set(provider, { rows, updatedAt: Date.now() });
+      return rows;
+    })
+    .finally(() => { catalogueRequests.delete(requestKey); });
+  catalogueRequests.set(requestKey, request);
+  return request;
+}
+
 /* ==================================================================== */
 /*                        CATALOGUE HOOK                                */
 /* ==================================================================== */
@@ -47,64 +80,88 @@ export function useBoostingCatalogue() {
   const [loadingProviders, setLoadingProviders] = useState(true);
   const [loadingServices, setLoadingServices] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const currentProvider = useRef(provider);
+  currentProvider.current = provider;
 
-  /* ---- providers ---------------------------------------------- */
   useEffect(() => {
     let cancelled = false;
+    const cached = providersCache;
+
+    if (cached) {
+      setProviders(cached.rows);
+      const usable = cached.rows.find((row) => row.configured && row.enabled);
+      setProvider(usable?.id ?? null);
+      setLoadingProviders(false);
+    }
+
+    if (cached && Date.now() - cached.updatedAt < PROVIDER_CACHE_TTL_MS) {
+      return () => { cancelled = true; };
+    }
 
     (async () => {
       try {
-        const rows = await getBoostingProviders();
-
+        const rows = await loadProviders();
         if (cancelled) return;
-
         setProviders(rows);
-
-        const firstUsable =
-          rows.find((row) => row.configured && row.enabled) ?? rows[0];
-
-        if (firstUsable) setProvider(firstUsable.id);
+        const usable = rows.find((row) => row.configured && row.enabled);
+        setProvider(usable?.id ?? null);
       } catch (err) {
-        if (!cancelled) setError(messageOf(err));
+        if (!cancelled && !cached) setError(messageOf(err));
       } finally {
         if (!cancelled) setLoadingProviders(false);
       }
     })();
 
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, []);
 
-  /* ---- services ----------------------------------------------- */
   useEffect(() => {
-    if (!provider) return;
+    if (!provider) {
+      setServices([]);
+      setLoadingServices(false);
+      return;
+    }
 
     let cancelled = false;
-
-    setLoadingServices(true);
-    setServices([]);
+    const cached = catalogueCache.get(provider);
+    const cacheIsFresh = Boolean(cached && Date.now() - cached.updatedAt < SERVICE_CACHE_TTL_MS);
+    setServices(cached?.rows ?? []);
+    setLoadingServices(!cached);
     setError(null);
+
+    if (cacheIsFresh) {
+      return () => { cancelled = true; };
+    }
 
     (async () => {
       try {
-        // Ask the backend to refresh its mirrored catalogue from the provider
-        // before returning the list, so newly added supplier services appear.
-        const rows = await getBoostingServices({ provider, live: true });
-
-        if (cancelled) return;
-
-        setServices(rows);
+        // Load the backend's local mirror first; do not block the customer UI
+        // on a live supplier request. A separate refresh action can sync live.
+        const rows = await loadCatalogue(provider, false);
+        if (!cancelled) setServices(rows);
       } catch (err) {
-        if (!cancelled) setError(messageOf(err));
+        if (!cancelled && !cached) setError(messageOf(err));
       } finally {
         if (!cancelled) setLoadingServices(false);
       }
     })();
 
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
+  }, [provider]);
+
+  const refreshServices = useCallback(async () => {
+    if (!provider) return;
+    setLoadingServices(true);
+    setError(null);
+    const requestedProvider = provider;
+    try {
+      const rows = await loadCatalogue(requestedProvider, true);
+      if (currentProvider.current === requestedProvider) setServices(rows);
+    } catch (err) {
+      if (currentProvider.current === requestedProvider) setError(messageOf(err));
+    } finally {
+      if (currentProvider.current === requestedProvider) setLoadingServices(false);
+    }
   }, [provider]);
 
   const activeProvider = useMemo(
@@ -124,6 +181,7 @@ export function useBoostingCatalogue() {
     loadingServices,
     error,
     clearError: () => setError(null),
+    refreshServices,
   };
 }
 
