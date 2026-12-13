@@ -134,11 +134,11 @@ export default function AdminBoostingOrdersPage() {
   };
 
   return (
-    <div className="p-6">
+    <div className="p-6 text-gray-900 dark:text-white">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-white">Boosting orders</h1>
-          <p className="mt-1 text-sm text-slate-400">
+          <h1 className="text-xl font-semibold text-gray-900 dark:text-white">Boosting orders</h1>
+          <p className="mt-1 text-sm text-gray-500 dark:text-zinc-400">
             Every social-boosting order across all customers.
           </p>
         </div>
@@ -146,14 +146,14 @@ export default function AdminBoostingOrdersPage() {
         <div className="flex items-center gap-2">
           <Link
             href="/admin/boosting"
-            className="rounded-lg border border-slate-700 px-3 py-2 text-xs font-medium text-slate-300 hover:bg-slate-800"
+            className="rounded-lg border border-gray-300 dark:border-zinc-700 px-3 py-2 text-xs font-medium text-gray-700 dark:text-zinc-300 hover:bg-gray-100 dark:hover:bg-zinc-800"
           >
             Providers &amp; catalogue
           </Link>
           <button
             type="button"
             onClick={() => void load()}
-            className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-500"
+            className="rounded-lg bg-orange-500 px-3 py-2 text-xs font-semibold text-white hover:bg-orange-600"
           >
             Refresh
           </button>
@@ -173,15 +173,15 @@ export default function AdminBoostingOrdersPage() {
               className={
                 'rounded-lg px-3 py-1.5 text-xs font-medium transition ' +
                 (isActive
-                  ? 'bg-indigo-600 text-white'
-                  : 'bg-slate-900 text-slate-400 hover:bg-slate-800 hover:text-slate-200')
+                  ? 'bg-orange-500 text-white'
+                  : 'bg-gray-100 text-gray-600 hover:bg-orange-50 hover:text-orange-700 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white')
               }
             >
               {t.label}
               <span
                 className={
                   'ml-1.5 rounded px-1.5 py-0.5 text-[10px] ' +
-                  (isActive ? 'bg-indigo-500/60' : 'bg-slate-800 text-slate-500')
+                  (isActive ? 'bg-orange-600 text-white' : 'bg-gray-200 text-gray-600 dark:bg-zinc-800 dark:text-zinc-400')
                 }
               >
                 {totalFor(t)}
@@ -197,13 +197,13 @@ export default function AdminBoostingOrdersPage() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search email, order id, link or service…"
-          className="w-full max-w-sm rounded-lg border border-slate-800 bg-slate-900 px-3 py-2 text-xs text-slate-200 placeholder:text-slate-600 focus:border-indigo-500 focus:outline-none"
+          className="w-full max-w-sm rounded-lg border border-gray-200 dark:border-zinc-800 bg-gray-100 dark:bg-zinc-800 px-3 py-2 text-xs text-gray-700 dark:text-zinc-200 placeholder:text-gray-400 dark:placeholder-zinc-500 focus:border-orange-500 focus:outline-none"
         />
 
         <select
           value={provider}
           onChange={(e) => setProvider(e.target.value)}
-          className="rounded-lg border border-slate-800 bg-slate-900 px-3 py-2 text-xs text-slate-200 focus:border-indigo-500 focus:outline-none"
+          className="rounded-lg border border-gray-200 dark:border-zinc-800 bg-gray-100 dark:bg-zinc-800 px-3 py-2 text-xs text-gray-700 dark:text-zinc-200 focus:border-orange-500 focus:outline-none"
         >
           {PROVIDERS.map((p) => (
             <option key={p.key} value={p.key}>
@@ -216,7 +216,7 @@ export default function AdminBoostingOrdersPage() {
           <button
             type="button"
             onClick={() => setSearch('')}
-            className="text-xs text-slate-500 underline hover:text-slate-300"
+            className="text-xs text-gray-500 dark:text-zinc-500 underline hover:text-gray-900 dark:hover:text-white"
           >
             clear search
           </button>
@@ -224,15 +224,15 @@ export default function AdminBoostingOrdersPage() {
       </div>
 
       {error && (
-        <div className="mt-4 rounded-lg border border-rose-900/60 bg-rose-950/40 px-3 py-2 text-xs text-rose-300">
+        <div className="mt-4 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-200">
           {error}
         </div>
       )}
 
       {/* table */}
-      <div className="mt-4 overflow-x-auto rounded-xl border border-slate-800">
+      <div className="mt-4 overflow-x-auto rounded-xl border border-gray-200 dark:border-zinc-800 bg-white/80 dark:bg-zinc-900/80">
         <table className="w-full min-w-[980px] text-left text-xs">
-          <thead className="bg-slate-900/80 text-[10px] uppercase tracking-wider text-slate-500">
+          <thead className="bg-gray-50 dark:bg-zinc-900/80 text-[10px] uppercase tracking-wider text-gray-500 dark:text-zinc-500">
             <tr>
               <th className="px-4 py-2.5">Order</th>
               <th className="px-4 py-2.5">Customer</th>
@@ -245,10 +245,10 @@ export default function AdminBoostingOrdersPage() {
               <th className="px-4 py-2.5">Created</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-800">
+          <tbody className="divide-y divide-gray-200 dark:divide-zinc-800">
             {loading && orders.length === 0 && (
               <tr>
-                <td colSpan={9} className="px-4 py-10 text-center text-slate-500">
+                <td colSpan={9} className="px-4 py-10 text-center text-gray-500 dark:text-zinc-500">
                   Loading orders…
                 </td>
               </tr>
@@ -256,7 +256,7 @@ export default function AdminBoostingOrdersPage() {
 
             {!loading && orders.length === 0 && (
               <tr>
-                <td colSpan={9} className="px-4 py-10 text-center text-slate-500">
+                <td colSpan={9} className="px-4 py-10 text-center text-gray-500 dark:text-zinc-500">
                   No orders in this tab.
                 </td>
               </tr>
@@ -266,17 +266,17 @@ export default function AdminBoostingOrdersPage() {
               const pct = progressOf(order);
 
               return (
-                <tr key={order.id} className="hover:bg-slate-900/40">
-                  <td className="px-4 py-2.5 font-mono text-[10px] text-slate-400">
+                <tr key={order.id} className="hover:bg-gray-50 dark:hover:bg-zinc-800/50">
+                  <td className="px-4 py-2.5 font-mono text-[10px] text-gray-500 dark:text-zinc-400">
                     #{order.providerOrderId ?? order.id.slice(0, 8)}
-                    <span className="ml-1 text-slate-600">({order.provider})</span>
+                    <span className="ml-1 text-gray-500 dark:text-zinc-500">({order.provider})</span>
                   </td>
 
-                  <td className="px-4 py-2.5 text-slate-300">
+                  <td className="px-4 py-2.5 text-gray-700 dark:text-zinc-300">
                     {order.user?.email ?? order.userId.slice(0, 8)}
                   </td>
 
-                  <td className="max-w-[220px] truncate px-4 py-2.5 text-slate-300">
+                  <td className="max-w-[220px] truncate px-4 py-2.5 text-gray-700 dark:text-zinc-300">
                     {order.serviceName}
                   </td>
 
@@ -285,29 +285,29 @@ export default function AdminBoostingOrdersPage() {
                       href={order.link}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-indigo-400 hover:underline"
+                      className="text-orange-600 dark:text-orange-400 hover:underline"
                     >
                       {order.link}
                     </a>
                   </td>
 
-                  <td className="px-4 py-2.5 text-slate-400">
+                  <td className="px-4 py-2.5 text-gray-500 dark:text-zinc-400">
                     {order.quantity.toLocaleString()}
                   </td>
 
                   <td className="px-4 py-2.5">
                     <div className="flex items-center gap-2">
-                      <div className="h-1.5 w-16 overflow-hidden rounded-full bg-slate-800">
+                      <div className="h-1.5 w-16 overflow-hidden rounded-full bg-gray-100 dark:bg-zinc-800">
                         <div
                           className="h-full rounded-full bg-emerald-500"
                           style={{ width: `${pct}%` }}
                         />
                       </div>
-                      <span className="text-[10px] text-slate-500">{pct}%</span>
+                      <span className="text-[10px] text-gray-500 dark:text-zinc-500">{pct}%</span>
                     </div>
                   </td>
 
-                  <td className="px-4 py-2.5 font-medium text-white">
+                  <td className="px-4 py-2.5 font-medium text-gray-900 dark:text-white">
                     {naira(order.sellingPriceNgn)}
                   </td>
 
@@ -315,7 +315,7 @@ export default function AdminBoostingOrdersPage() {
                     <StatusBadge status={order.status} />
                   </td>
 
-                  <td className="px-4 py-2.5 text-slate-500">
+                  <td className="px-4 py-2.5 text-gray-500 dark:text-zinc-500">
                     {when(order.createdAt)}
                   </td>
                 </tr>
@@ -325,7 +325,7 @@ export default function AdminBoostingOrdersPage() {
         </table>
       </div>
 
-      <p className="mt-3 text-[11px] text-slate-600">
+      <p className="mt-3 text-[11px] text-gray-500 dark:text-zinc-500">
         Showing up to 200 orders per tab. Use the search box to narrow by customer
         email, panel order id, target link or service name.
       </p>
