@@ -84,7 +84,7 @@ function purchaseSubtype(log: Pick<SocialLog, "pageType" | "instagramSubType" | 
   return null;
 }
 
-function purchaseTitle(log: SocialLog) {
+function purchaseTitle(log: Pick<SocialLog, "category" | "vpnType" | "username" | "platform">) {
   if (log.category === "VPN" && log.vpnType) return VPN_HEADING_LABELS[log.vpnType] ?? "VPN";
   if (log.category === "ALL_WORKING_TOOLS") return log.username || "Working Tool";
   if (log.category === "MAIL") return `${platformLabel(log.platform)} Account`;
@@ -729,7 +729,7 @@ export default function MyPurchasesPage() {
               <>
                 <div className="flex items-start gap-3">
                   <img
-                    src={selected.image || categoryImage(selected.category, selected.platform)}
+                    src={categoryImage(selected.category, selected.platform)}
                     alt=""
                     className="h-14 w-14 shrink-0 rounded-xl object-cover"
                   />
