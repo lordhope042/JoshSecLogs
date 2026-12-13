@@ -172,6 +172,7 @@ interface Props {
   packageTitle: string;
   onClose: () => void;
   onPlaced: () => void;
+  inline?: boolean;
 }
 
 export default function ServiceOrderModal({
@@ -180,6 +181,7 @@ export default function ServiceOrderModal({
   packageTitle,
   onClose,
   onPlaced,
+  inline = false,
 }: Props) {
   const [link, setLink] = useState('');
   const [quantity, setQuantity] = useState<number>(service.min);
@@ -280,8 +282,8 @@ export default function ServiceOrderModal({
     const order = placed.order;
 
     return (
-      <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4">
-        <div className="w-full max-w-md rounded-t-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0a1725] p-6 text-center shadow-2xl sm:rounded-2xl">
+      <div className={inline ? 'w-full' : 'fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4'}>
+        <div className={inline ? 'w-full rounded-2xl border border-slate-200 bg-white p-5 text-center shadow-sm dark:border-slate-800 dark:bg-[#0a1725]' : 'w-full max-w-md rounded-t-2xl border border-slate-200 bg-white p-6 text-center shadow-2xl dark:border-slate-800 dark:bg-[#0a1725] sm:rounded-2xl'}>
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/15">
             <svg viewBox="0 0 24 24" className="h-6 w-6 fill-emerald-400">
               <path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z" />
@@ -337,8 +339,8 @@ export default function ServiceOrderModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4">
-      <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0a1725] shadow-2xl sm:rounded-2xl">
+    <div className={inline ? 'w-full' : 'fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4'}>
+      <div className={inline ? 'w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#0a1725]' : 'max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-[#0a1725] sm:rounded-2xl'}>
         {/* header */}
         <div className="flex items-start justify-between gap-4 border-b border-slate-200 dark:border-slate-800 p-5">
           <div>

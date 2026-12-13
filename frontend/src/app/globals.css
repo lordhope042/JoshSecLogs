@@ -1,0 +1,137 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  scroll-behavior: smooth;
+}
+
+body {
+  background: #f7f9fc;
+  color: #0f172a;
+  transition: background-color .3s ease, color .3s ease;
+}
+
+html.dark body {
+  background: #020a13;
+  color: #ffffff;
+}
+
+* { box-sizing: border-box; }
+button, input { font: inherit; }
+
+@keyframes skeleton-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@keyframes skeleton-float {
+  0%, 100% { transform: perspective(900px) rotateX(0deg) rotateY(0deg) translateY(0); }
+  50% { transform: perspective(900px) rotateX(1deg) rotateY(-1deg) translateY(-4px); }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(110deg, rgb(226 232 240 / 0.72) 8%, rgb(255 255 255 / 0.95) 18%, rgb(226 232 240 / 0.72) 33%);
+  background-size: 220% 100%;
+  animation: skeleton-shimmer 1.8s linear infinite;
+}
+
+.dark .skeleton-shimmer {
+  background: linear-gradient(110deg, rgb(51 65 85 / 0.62) 8%, rgb(100 116 139 / 0.42) 18%, rgb(51 65 85 / 0.62) 33%);
+  background-size: 220% 100%;
+}
+
+@keyframes purchase-modal-backdrop {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes purchase-modal-panel {
+  from { opacity: 0; transform: perspective(1000px) translateY(22px) rotateX(-5deg) scale(0.96); }
+  to { opacity: 1; transform: perspective(1000px) translateY(0) rotateX(0deg) scale(1); }
+}
+
+.purchase-modal-backdrop { animation: purchase-modal-backdrop 180ms ease-out both; }
+.purchase-modal-panel { animation: purchase-modal-panel 280ms cubic-bezier(.2,.8,.2,1) both; transform-origin: center top; }
+
+.skeleton-3d-card {
+  transform-style: preserve-3d;
+  animation: skeleton-float 3.2s ease-in-out infinite;
+}
+
+.skeleton-3d-card:nth-child(2n) { animation-delay: 180ms; }
+.skeleton-3d-card:nth-child(3n) { animation-delay: 360ms; }
+
+@keyframes purchase-highlight {
+  0%, 100% {
+    transform: perspective(900px) rotateX(0deg) rotateY(0deg) scale(1);
+    border-color: rgb(229 231 235);
+    box-shadow: 0 0 0 0 rgb(250 204 21 / 0);
+  }
+  12% {
+    transform: perspective(900px) rotateX(2deg) rotateY(-2deg) scale(1.015);
+    border-color: rgb(250 204 21);
+    box-shadow: 0 0 0 5px rgb(250 204 21 / 0.35), 0 18px 42px rgb(234 179 8 / 0.22);
+  }
+  25% {
+    transform: perspective(900px) rotateX(-2deg) rotateY(2deg) scale(1.015);
+  }
+  42% {
+    transform: perspective(900px) rotateX(1deg) rotateY(-1deg) scale(1.01);
+    box-shadow: 0 0 0 8px rgb(250 204 21 / 0.2), 0 18px 42px rgb(234 179 8 / 0.18);
+  }
+  70% {
+    transform: perspective(900px) rotateX(0deg) rotateY(0deg) scale(1);
+    border-color: rgb(250 204 21);
+    box-shadow: 0 0 0 4px rgb(250 204 21 / 0.14), 0 12px 30px rgb(234 179 8 / 0.12);
+  }
+}
+
+.purchase-highlight {
+  transform-style: preserve-3d;
+  animation: purchase-highlight 3.8s ease-in-out both;
+  z-index: 2;
+}
+
+.purchase-highlight-label {
+  animation: purchase-label-pop 3.8s ease-in-out both;
+}
+
+@keyframes purchase-label-pop {
+  0%, 100% { opacity: 0; transform: translate(-50%, -8px) scale(0.85); }
+  12%, 72% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-shimmer,
+  .skeleton-3d-card {
+    animation: none;
+  }
+
+  .purchase-modal-backdrop,
+  .purchase-modal-panel {
+    animation: none;
+  }
+
+  .skeleton-shimmer {
+    background: rgb(226 232 240 / 0.72);
+  }
+
+  .dark .skeleton-shimmer {
+    background: rgb(51 65 85 / 0.62);
+  }
+
+  .purchase-highlight,
+  .purchase-highlight-label {
+    animation: none;
+  }
+
+  .purchase-highlight {
+    border-color: rgb(250 204 21) !important;
+    box-shadow: 0 0 0 5px rgb(250 204 21 / 0.25), 0 12px 30px rgb(234 179 8 / 0.16);
+  }
+}
