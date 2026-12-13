@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { getAdminDashboard, AdminDashboardStats } from "../services/admin";
+import { getAdminDashboard, AdminDashboardStats } from "@/services/admin";
 
 export function useAdminDashboard() {
   const [stats, setStats] = useState<AdminDashboardStats>();
