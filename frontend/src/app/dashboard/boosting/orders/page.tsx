@@ -80,7 +80,7 @@ export default function BoostingOrdersPage() {
         <div>
           <h1 className="text-3xl font-black tracking-tight text-slate-950 dark:text-white">Boosting orders</h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Live progress straight from the provider.
+            Track delivery progress and manage your orders.
           </p>
         </div>
 
@@ -197,12 +197,6 @@ export default function BoostingOrdersPage() {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <StatusBadge status={order.status} />
-                    <span className="rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-slate-500 dark:text-slate-400">
-                      {order.provider}
-                    </span>
-                    <span className="text-[10px] text-slate-500">
-                      #{order.providerOrderId ?? '—'}
-                    </span>
                   </div>
 
                   <Link href={`/dashboard/boosting/orders/${order.id}`}>

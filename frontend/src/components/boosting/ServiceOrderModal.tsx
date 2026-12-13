@@ -14,6 +14,8 @@ import type {
   CreateBoostingOrderPayload,
 } from '@/types/boosting';
 
+const MAX_BOOSTING_RATE_PER_1000_NGN = 5_000;
+
 /* ------------------------------------------------------------------ */
 /*                     SERVICE-TYPE FIELD RULES                       */
 /* ------------------------------------------------------------------ */
@@ -216,7 +218,14 @@ export default function ServiceOrderModal({
             : {}),
         });
 
-        if (!cancelled) setQuote(priced);
+        if (!cancelled) {
+          if (priced.pricePer1000Ngn > MAX_BOOSTING_RATE_PER_1000_NGN) {
+            setQuote(null);
+            setQuoteError('The current rate exceeds ₦5,000 per 1,000 units. Choose another package or refresh the catalogue.');
+          } else {
+            setQuote(priced);
+          }
+        }
       } catch (err: any) {
         if (!cancelled) {
           setQuote(null);

@@ -14,6 +14,7 @@ import type {
 } from '@/types/boosting';
 
 const MAX_TARGETS = 25;
+const MAX_BOOSTING_RATE_PER_1000_NGN = 5_000;
 
 type FailedTarget = { link: string; message: string };
 type BatchResult = { succeeded: number; chargedNgn: number; failed: FailedTarget[] };
@@ -73,7 +74,14 @@ export default function MassOrderModal({
           serviceId: service.id,
           ...(service.requiresQuantity ? { quantity } : {}),
         });
-        if (!cancelled) setQuote(nextQuote);
+        if (!cancelled) {
+          if (nextQuote.pricePer1000Ngn > MAX_BOOSTING_RATE_PER_1000_NGN) {
+            setQuote(null);
+            setQuoteError('The current rate exceeds ₦5,000 per 1,000 units. Choose another package or refresh the catalogue.');
+          } else {
+            setQuote(nextQuote);
+          }
+        }
       } catch (err: any) {
         if (!cancelled) {
           setQuoteError(err?.response?.data?.message ?? 'Could not calculate the price.');
@@ -94,6 +102,7 @@ export default function MassOrderModal({
     !submitting &&
     !result &&
     Boolean(quote) &&
+    !quoteError &&
     targets.length > 0 &&
     targets.length <= MAX_TARGETS &&
     quantityValid;

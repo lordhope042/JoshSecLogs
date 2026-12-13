@@ -130,10 +130,19 @@ type PackageChoice = {
   label: 'Cheapest' | 'Mid-range' | 'Premium';
 };
 
-function curatedPackages(services: BoostingService[]): PackageChoice[] {
-  if (services.length === 0) return [];
+const MAX_PACKAGE_RATE_PER_1000_NGN = 5_000;
 
-  const sorted = [...services].sort(
+function curatedPackages(services: BoostingService[]): PackageChoice[] {
+  // Rank real provider services only; never advertise a rate above the hard cap.
+  const eligible = services.filter(
+    (service) =>
+      Number.isFinite(service.pricePer1000Ngn) &&
+      service.pricePer1000Ngn >= 0 &&
+      service.pricePer1000Ngn <= MAX_PACKAGE_RATE_PER_1000_NGN,
+  );
+  if (eligible.length === 0) return [];
+
+  const sorted = [...eligible].sort(
     (a, b) =>
       a.pricePer1000Ngn - b.pricePer1000Ngn ||
       a.minPriceNgn - b.minPriceNgn ||
@@ -147,9 +156,9 @@ function curatedPackages(services: BoostingService[]): PackageChoice[] {
     ];
   }
 
-  const midpointRate = (sorted[0].pricePer1000Ngn + sorted[sorted.length - 1].pricePer1000Ngn) / 2;
+  const averageRate = sorted.reduce((sum, service) => sum + service.pricePer1000Ngn, 0) / sorted.length;
   const midRange = sorted.slice(1, -1).reduce((best, candidate) =>
-    Math.abs(candidate.pricePer1000Ngn - midpointRate) < Math.abs(best.pricePer1000Ngn - midpointRate)
+    Math.abs(candidate.pricePer1000Ngn - averageRate) < Math.abs(best.pricePer1000Ngn - averageRate)
       ? candidate
       : best,
   );
@@ -454,7 +463,7 @@ export default function BoostingPage() {
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" role="radiogroup" aria-label="Boost package price tiers">
                 {visiblePackages.map(({ service, label }) => {
                   const isSelected = selectedPackage?.service.id === service.id;
-                  const tierText = label === 'Cheapest' ? 'Lowest available rate' : label === 'Mid-range' ? 'Balanced price option' : 'Highest available rate';
+                  const tierText = label === 'Cheapest' ? 'Lowest eligible rate' : label === 'Mid-range' ? 'Closest eligible rate to the average' : 'Highest rate under the ₦5,000 cap';
                   return (
                     <button
                       key={service.id}
@@ -473,7 +482,7 @@ export default function BoostingPage() {
                       </span>
                       <span className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">{tierText}</span>
                       <span className="mt-3 text-xl font-black text-slate-950 dark:text-white">₦{service.pricePer1000Ngn.toLocaleString()}</span>
-                      <span className="text-[11px] text-slate-500 dark:text-slate-400">per 1,000</span>
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400">per 1,000 · max ₦5,000</span>
                       <span className="mt-3 line-clamp-2 text-xs font-medium text-slate-700 dark:text-slate-200">{service.name}</span>
                       <span className="mt-auto pt-3 text-[10px] text-slate-500 dark:text-slate-400">Min {service.min.toLocaleString()} · {service.refill ? 'Refill available' : 'No refill'}</span>
                     </button>
@@ -482,7 +491,7 @@ export default function BoostingPage() {
               </div>
             ) : (
               <span className="block rounded-xl border border-dashed border-slate-300 px-3 py-4 text-[11px] text-slate-500 dark:border-slate-700">
-                {loadingServices ? 'Loading available packages…' : 'No packages are available for this boost.'}
+                {loadingServices ? 'Loading available packages…' : 'No provider packages are available at or below ₦5,000 per 1,000 units for this boost.'}
               </span>
             )}
           </fieldset>

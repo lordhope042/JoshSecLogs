@@ -182,9 +182,6 @@ export default function BoostingOrderDetailPage() {
 
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <StatusBadge status={order.status} />
-            <span className="rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-slate-500 dark:text-slate-400">
-              {order.provider}
-            </span>
             <span className="text-[10px] text-slate-500">
               {order.category} · {order.serviceType}
             </span>
@@ -270,7 +267,7 @@ export default function BoostingOrderDetailPage() {
           />
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
           <div>
             <p className="text-[10px] uppercase tracking-wide text-slate-500">
               Start count
@@ -295,14 +292,6 @@ export default function BoostingOrderDetailPage() {
               {naira(order.sellingPriceNgn)}
             </p>
           </div>
-          <div>
-            <p className="text-[10px] uppercase tracking-wide text-slate-500">
-              Panel status
-            </p>
-            <p className="mt-0.5 truncate text-sm font-semibold text-slate-700 dark:text-slate-200">
-              {order.providerStatus ?? '—'}
-            </p>
-          </div>
         </div>
       </div>
 
@@ -315,28 +304,10 @@ export default function BoostingOrderDetailPage() {
 
           <div className="mt-2">
             <Row label="Order ID" value={<span className="font-mono text-[11px]">{order.id}</span>} />
-            <Row
-              label="Provider order"
-              value={
-                order.providerOrderId ? (
-                  <span className="font-mono text-[11px]">#{order.providerOrderId}</span>
-                ) : (
-                  '—'
-                )
-              }
-            />
             <Row label="Target link" value={<Copyable value={order.link} />} />
             <Row label="Quantity" value={order.quantity.toLocaleString()} />
             <Row label="Placed" value={when(order.createdAt)} />
             <Row label="Last synced" value={when(order.lastSyncedAt)} />
-            <Row
-              label="Panel charge"
-              value={
-                order.chargeUsd
-                  ? `$${Number(order.chargeUsd).toFixed(4)} ${order.currency}`
-                  : '—'
-              }
-            />
             <Row
               label="Refund"
               value={
@@ -377,10 +348,10 @@ export default function BoostingOrderDetailPage() {
                 done: true,
               },
               {
-                title: 'Sent to provider',
+                title: 'Order processing',
                 detail: order.providerOrderId
-                  ? `Accepted as #${order.providerOrderId}`
-                  : 'Awaiting provider reference',
+                  ? 'Your order has been accepted for delivery.'
+                  : 'Your order is being prepared for delivery.',
                 at: order.createdAt,
                 done: Boolean(order.providerOrderId),
               },
@@ -401,9 +372,9 @@ export default function BoostingOrderDetailPage() {
                   order.status === 'CANCELED'
                     ? order.refundedAt
                       ? `Refunded ${naira(order.sellingPriceNgn)}`
-                      : 'Cancelled by provider'
+                      : 'Your order was cancelled.'
                     : order.status === 'FAILED'
-                      ? 'The provider rejected this order'
+                      ? 'This order could not be completed.'
                       : order.status === 'COMPLETED' || order.status === 'PARTIAL'
                         ? 'All units delivered'
                         : 'Waiting for delivery to finish',
