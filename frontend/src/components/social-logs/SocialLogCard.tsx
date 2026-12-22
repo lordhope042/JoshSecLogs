@@ -373,18 +373,18 @@ export default function SocialLogCard({ group, onView, searchQuery }: Props) {
 
   return (
     <article
-      className={`group flex min-w-0 flex-col gap-2 rounded-[14px] border border-zinc-200 bg-white px-3 py-2.5 shadow-sm transition duration-200 dark:border-zinc-800 dark:bg-zinc-900 sm:gap-2.5 sm:py-3 ${
+      className={`group flex min-w-0 flex-col gap-2 rounded-xl border border-zinc-200 bg-white px-3.5 py-2 shadow-sm transition duration-200 dark:border-zinc-800 dark:bg-zinc-900 ${
         isSold ? "" : "hover:border-orange-400 hover:shadow-md motion-safe:hover:-translate-y-0.5"
       }`}
     >
-      <div className="flex min-w-0 items-center gap-2.5">
-        <div aria-hidden="true" className="grid size-[42px] shrink-0 place-items-center overflow-hidden rounded-[10px] bg-zinc-100 dark:bg-zinc-800">
+      <div className="flex min-w-0 items-center gap-2">
+        <div aria-hidden="true" className="grid size-[34px] shrink-0 place-items-center overflow-hidden rounded-lg bg-zinc-100 dark:bg-zinc-800">
           {coverImage ? (
             <img
               src={coverImage}
               alt=""
-              width={42}
-              height={42}
+              width={34}
+              height={34}
               loading="lazy"
               className={`size-full object-cover ${isSold ? "grayscale" : "motion-safe:transition-transform motion-safe:group-hover:scale-105"}`}
               onError={({ currentTarget }) => {
@@ -397,21 +397,21 @@ export default function SocialLogCard({ group, onView, searchQuery }: Props) {
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <h3 title={title} className="truncate text-sm font-bold leading-tight text-zinc-900 dark:text-white">
+          <h3 title={title} className="truncate text-[13px] font-bold leading-4 text-zinc-900 dark:text-white">
             <HighlightedText text={heading} query={searchQuery} />
           </h3>
-          <p title={label} className="mt-1 w-fit max-w-full truncate rounded-md bg-orange-50 px-1.5 py-0.5 text-[11px] font-medium leading-[14px] text-orange-800 dark:bg-orange-500/10 dark:text-orange-300">
+          <p title={label} className="mt-0.5 w-fit max-w-full truncate rounded-md bg-orange-50 px-1.5 py-0.5 text-[11px] font-medium leading-3 text-orange-800 dark:bg-orange-500/10 dark:text-orange-300">
             <HighlightedText text={label} query={searchQuery} />
           </p>
         </div>
       </div>
 
-      <div className="mt-auto flex min-h-5 flex-wrap items-baseline justify-end gap-x-3 gap-y-1 text-right">
+      <div className="mt-auto flex min-h-[18px] flex-wrap items-baseline justify-end gap-x-3 gap-y-1 text-right">
         <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
           {isSold ? "Out of stock" : `In stock: ${count}`}
         </span>
         {hasPrices && (
-          <strong className="text-base leading-5 font-bold wrap-anywhere text-orange-700 dark:text-orange-400">
+          <strong className="text-sm leading-[18px] font-bold wrap-anywhere text-orange-700 dark:text-orange-400">
             {uniformPrice ? money(minPrice) : `From ${money(minPrice)}`}
           </strong>
         )}
@@ -422,7 +422,7 @@ export default function SocialLogCard({ group, onView, searchQuery }: Props) {
         disabled={isSold}
         aria-label={`${isSold ? "Sold out" : "Buy"} — ${title}`}
         onClick={() => representative && onView(representative.id)}
-        className="flex min-h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-orange-500 px-3 py-2 text-sm font-bold text-zinc-950 transition-colors enabled:hover:bg-orange-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 disabled:cursor-not-allowed disabled:bg-zinc-100 disabled:text-zinc-600 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-400"
+        className="flex min-h-9 w-full items-center justify-center gap-2 rounded-lg bg-orange-500 px-3 py-1.5 text-[13px] font-bold text-white transition-colors enabled:hover:bg-orange-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 disabled:cursor-not-allowed disabled:bg-zinc-100 disabled:text-zinc-600 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-400"
       >
         {isSold ? <><Lock size={14} aria-hidden="true" /> Sold out</> : "Buy"}
       </button>

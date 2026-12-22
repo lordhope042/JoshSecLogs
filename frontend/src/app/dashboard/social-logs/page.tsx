@@ -405,7 +405,7 @@ export default function SocialLogsPage() {
       {loading ? (
         <div
           className="
-            grid grid-cols-1 gap-2.5 sm:gap-3
+            grid grid-cols-1 gap-2 sm:gap-3
             md:grid-cols-2
             xl:grid-cols-3
           "
@@ -415,9 +415,9 @@ export default function SocialLogsPage() {
               <div
                 key={index}
                 className="
-                  h-36 sm:h-[152px]
+                  h-[122px]
                   motion-safe:animate-pulse
-                  rounded-[14px]
+                  rounded-xl
                   bg-slate-100
                   dark:bg-slate-900
                 "
@@ -470,7 +470,7 @@ export default function SocialLogsPage() {
       ) : (
         <div
           className="
-            grid grid-cols-1 gap-2.5 sm:gap-3
+            grid grid-cols-1 gap-2 sm:gap-3
             md:grid-cols-2
             xl:grid-cols-3
           "
