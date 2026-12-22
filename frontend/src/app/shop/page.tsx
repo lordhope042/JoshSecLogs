@@ -272,9 +272,9 @@ export default function ShopPage() {
 
         {/* CONTENT — every listing type, in or out of stock */}
         {loading ? (
-          <div className="grid gap-7 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-2.5 sm:gap-3 md:grid-cols-2 xl:grid-cols-3">
             {Array.from({ length: 6 }).map((_, index) => (
-              <div key={index} className="h-80 animate-pulse rounded-3xl border border-zinc-800 bg-zinc-900" />
+              <div key={index} className="h-36 sm:h-[152px] motion-safe:animate-pulse rounded-[14px] border border-zinc-800 bg-zinc-900" />
             ))}
           </div>
         ) : visibleStockGroups.length === 0 ? (
@@ -288,7 +288,7 @@ export default function ShopPage() {
             </p>
           </div>
         ) : (
-          <div className="grid gap-7 md:grid-cols-2 xl:grid-cols-3 animate-in fade-in duration-300">
+          <div className="grid grid-cols-1 gap-2.5 sm:gap-3 md:grid-cols-2 xl:grid-cols-3 animate-in fade-in duration-300">
             {visibleStockGroups.map((group) => (
               <SocialLogCard key={group.key} group={group} onView={viewDetails} searchQuery={searchQuery} />
             ))}

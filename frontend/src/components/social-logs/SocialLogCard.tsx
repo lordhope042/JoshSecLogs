@@ -1,15 +1,6 @@
 "use client";
 
-import {
-  Eye,
-  Lock,
-  Users,
-  BadgeCheck,
-  ShieldCheck,
-  Mail,
-  Phone,
-  Layers,
-} from "lucide-react";
+import { Lock } from "lucide-react";
 
 import { categoryBanner } from "@/shared/category-images";
 import { SocialLog, SocialLogCategoryValue, SocialLogPageType } from "@/types/social-log";
@@ -336,7 +327,6 @@ export default function SocialLogCard({ group, onView, searchQuery }: Props) {
   const count = group.logs.length;
   const isSold = count === 0;
 
-  const hasFollowers = typeof representative?.followers === "number" && (representative.followers ?? 0) > 0;
   const isWorkingTool = group.category === "ALL_WORKING_TOOLS";
 
   const categoryLabel = CATEGORY_LABELS[group.category] ?? group.platform;
@@ -378,181 +368,64 @@ export default function SocialLogCard({ group, onView, searchQuery }: Props) {
   const maxPrice = hasPrices ? Math.max(...prices) : 0;
   const uniformPrice = minPrice === maxPrice;
 
+  const label = subLabel && subLabel !== heading ? subLabel : categoryLabel;
+  const title = heading === label ? heading : `${heading} · ${label}`;
+
   return (
-    <div
-      className={`
-        group overflow-hidden rounded-3xl
-        border border-zinc-200
-        bg-white
-        shadow-sm
-        transition-all duration-300
-
-        ${
-          isSold
-            ? "opacity-70"
-            : "hover:-translate-y-1 hover:border-orange-400 hover:shadow-xl"
-        }
-
-        dark:border-zinc-800
-        dark:bg-zinc-900
-      `}
+    <article
+      className={`group flex min-w-0 flex-col gap-2 rounded-[14px] border border-zinc-200 bg-white px-3 py-2.5 shadow-sm transition duration-200 dark:border-zinc-800 dark:bg-zinc-900 sm:gap-2.5 sm:py-3 ${
+        isSold ? "" : "hover:border-orange-400 hover:shadow-md motion-safe:hover:-translate-y-0.5"
+      }`}
     >
-      {/* Cover */}
-
-      <div className="relative h-32 overflow-hidden bg-zinc-100 dark:bg-zinc-800">
-        {coverImage ? (
-          <img
-            src={coverImage}
-            alt={categoryLabel}
-            className={`h-full w-full object-cover transition-transform duration-500 ${isSold ? "grayscale" : "group-hover:scale-105"}`}
-            onError={(event) => {
-              if (event.currentTarget.src !== "/social-logs/social-platforms.jpg") {
-                event.currentTarget.src = "/social-logs/social-platforms.jpg";
-              }
-            }}
-          />
-        ) : (
-          <div className="flex h-full items-center justify-center bg-zinc-100 dark:bg-zinc-800">
-            {platformLogo ? (
-              <img
-                src={platformLogo}
-                alt={`${categoryLabel} logo`}
-                className="h-12 w-12 object-contain"
-              />
-            ) : (
-              <span className="text-4xl" aria-hidden="true">
-                {isWorkingTool ? "🔧" : "👤"}
-              </span>
-            )}
-          </div>
-        )}
-
-        <div className="absolute left-4 top-4 rounded-full bg-black/50 px-3 py-1 text-xs font-semibold text-white backdrop-blur">
-          {categoryLabel}
+      <div className="flex min-w-0 items-center gap-2.5">
+        <div aria-hidden="true" className="grid size-[42px] shrink-0 place-items-center overflow-hidden rounded-[10px] bg-zinc-100 dark:bg-zinc-800">
+          {coverImage ? (
+            <img
+              src={coverImage}
+              alt=""
+              width={42}
+              height={42}
+              loading="lazy"
+              className={`size-full object-cover ${isSold ? "grayscale" : "motion-safe:transition-transform motion-safe:group-hover:scale-105"}`}
+              onError={({ currentTarget }) => {
+                const fallback = "/social-logs/social-platforms.jpg";
+                if (currentTarget.getAttribute("src") !== fallback) currentTarget.src = fallback;
+              }}
+            />
+          ) : (
+            <span className="text-xl">{isWorkingTool ? "🔧" : "👤"}</span>
+          )}
         </div>
-
-        <div
-          className={`flex items-center gap-1 absolute right-4 top-4 rounded-full px-3 py-1 text-xs font-semibold ${
-            isSold ? "bg-red-500 text-white" : "bg-green-500 text-white"
-          }`}
-        >
-          <Layers size={12} />
-          {isSold ? "Out of Stock" : `${count} stocks available`}
-        </div>
-      </div>
-
-      {/* Body */}
-
-      <div className="space-y-3 p-4">
-        <div>
-          <h3 className="truncate text-base font-bold text-zinc-900 dark:text-white">
+        <div className="min-w-0 flex-1">
+          <h3 title={title} className="truncate text-sm font-bold leading-tight text-zinc-900 dark:text-white">
             <HighlightedText text={heading} query={searchQuery} />
           </h3>
-          {subLabel && (
-            <p className="mt-1 text-sm text-gray-400 dark:text-zinc-500">
-              <HighlightedText text={subLabel} query={searchQuery} />
-            </p>
-          )}
-        </div>
-
-        {/* Description leads the body — shown first, before anything else */}
-        {representative?.description && (
-          <p className="line-clamp-3 text-sm text-zinc-600 dark:text-zinc-400">{representative.description}</p>
-        )}
-
-        {/* REMOVED: Tool Link display - now hidden until purchase */}
-
-        {representative && hasFollowers && (
-          <div className="grid grid-cols-1 gap-3">
-            <div className="rounded-xl bg-zinc-100 p-3 dark:bg-zinc-800">
-              <div className="mb-2 flex items-center gap-2 text-gray-400 dark:text-zinc-500">
-                <Users size={15} />
-                <span className="text-xs">Followers</span>
-              </div>
-              <p className="font-semibold">{representative.followers!.toLocaleString()}</p>
-            </div>
-          </div>
-        )}
-
-        {representative && !isWorkingTool && (
-          <div className="flex flex-wrap gap-2">
-            {representative.verified && (
-              <span className="flex items-center gap-1 rounded-full bg-green-100 px-3 py-1 text-xs font-medium text-green-700 dark:bg-green-500/15 dark:text-green-400">
-                <BadgeCheck size={13} />
-                Verified
-              </span>
-            )}
-            {representative.ogEmail && (
-              <span className="rounded-full bg-blue-100 px-3 py-1 text-xs font-medium text-blue-700 dark:bg-blue-500/15 dark:text-blue-400">
-                OG Email
-              </span>
-            )}
-            {representative.twoFactor && (
-              <span className="flex items-center gap-1 rounded-full bg-purple-100 px-3 py-1 text-xs font-medium text-purple-700 dark:bg-purple-500/15 dark:text-purple-400">
-                <ShieldCheck size={13} />
-                2FA
-              </span>
-            )}
-            {representative.emailAttached && (
-              <span className="flex items-center gap-1 rounded-full bg-orange-100 px-3 py-1 text-xs font-medium text-orange-700 dark:bg-orange-500/15 dark:text-orange-400">
-                <Mail size={13} />
-                Email
-              </span>
-            )}
-            {representative.phoneAttached && (
-              <span className="flex items-center gap-1 rounded-full bg-cyan-100 px-3 py-1 text-xs font-medium text-cyan-700 dark:bg-cyan-500/15 dark:text-cyan-400">
-                <Phone size={13} />
-                Phone
-              </span>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* Footer */}
-
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 p-4 dark:border-zinc-800">
-        <div>
-          <p className="text-xs text-gray-400 dark:text-zinc-500">Price</p>
-          <p
-            className={`text-lg font-bold ${
-              isSold ? "text-gray-500 dark:text-zinc-400 line-through dark:text-zinc-600" : "text-orange-600 dark:text-orange-400"
-            }`}
-          >
-            {!hasPrices ? "—" : uniformPrice ? money(minPrice) : `From ${money(minPrice)}`}
+          <p title={label} className="mt-1 w-fit max-w-full truncate rounded-md bg-orange-50 px-1.5 py-0.5 text-[11px] font-medium leading-[14px] text-orange-800 dark:bg-orange-500/10 dark:text-orange-300">
+            <HighlightedText text={label} query={searchQuery} />
           </p>
         </div>
-
-        <button
-          onClick={() => !isSold && representative && onView(representative.id)}
-          disabled={isSold}
-          className={`
-            flex items-center gap-2
-            rounded-xl
-            px-3 py-2
-            text-sm font-medium
-            transition-all
-
-            ${
-              isSold
-                ? "cursor-not-allowed bg-zinc-200 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-500"
-                : "bg-orange-500 text-white hover:bg-orange-600 hover:shadow-lg"
-            }
-          `}
-        >
-          {isSold ? (
-            <>
-              <Lock size={16} />
-              Sold Out
-            </>
-          ) : (
-            <>
-              <Eye size={16} />
-              View Details
-            </>
-          )}
-        </button>
       </div>
-    </div>
+
+      <div className="mt-auto flex min-h-5 flex-wrap items-baseline justify-end gap-x-3 gap-y-1 text-right">
+        <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
+          {isSold ? "Out of stock" : `In stock: ${count}`}
+        </span>
+        {hasPrices && (
+          <strong className="text-base leading-5 font-bold wrap-anywhere text-orange-700 dark:text-orange-400">
+            {uniformPrice ? money(minPrice) : `From ${money(minPrice)}`}
+          </strong>
+        )}
+      </div>
+
+      <button
+        type="button"
+        disabled={isSold}
+        aria-label={`${isSold ? "Sold out" : "Buy"} — ${title}`}
+        onClick={() => representative && onView(representative.id)}
+        className="flex min-h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-orange-500 px-3 py-2 text-sm font-bold text-zinc-950 transition-colors enabled:hover:bg-orange-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 disabled:cursor-not-allowed disabled:bg-zinc-100 disabled:text-zinc-600 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-400"
+      >
+        {isSold ? <><Lock size={14} aria-hidden="true" /> Sold out</> : "Buy"}
+      </button>
+    </article>
   );
 }
