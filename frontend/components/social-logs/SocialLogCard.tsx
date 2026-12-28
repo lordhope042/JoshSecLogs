@@ -373,18 +373,18 @@ export default function SocialLogCard({ group, onView, searchQuery }: Props) {
 
   return (
     <article
-      className={`group flex min-w-0 flex-col gap-1.5 rounded-xl border border-zinc-200 bg-white px-2.5 py-1.5 shadow-sm transition duration-200 dark:border-zinc-800 dark:bg-zinc-900 ${
+      className={`group flex min-h-[178px] min-w-0 flex-col gap-1.5 rounded-xl border border-zinc-200 bg-white p-3 shadow-sm transition duration-200 dark:border-zinc-800 dark:bg-zinc-900 ${
         isSold ? "" : "hover:border-orange-400 hover:shadow-md motion-safe:hover:-translate-y-0.5"
       }`}
     >
       <div className="flex min-w-0 items-center gap-2">
-        <div aria-hidden="true" className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-lg bg-zinc-100 dark:bg-zinc-800">
+        <div aria-hidden="true" className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg bg-zinc-100 dark:bg-zinc-800">
           {coverImage ? (
             <img
               src={coverImage}
               alt=""
-              width={32}
-              height={32}
+              width={40}
+              height={40}
               loading="lazy"
               className={`size-full object-cover ${isSold ? "grayscale" : "motion-safe:transition-transform motion-safe:group-hover:scale-105"}`}
               onError={({ currentTarget }) => {
@@ -397,23 +397,30 @@ export default function SocialLogCard({ group, onView, searchQuery }: Props) {
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <h3 title={title} className="truncate text-[13px] font-bold leading-4 text-zinc-900 dark:text-white">
+          <h3 title={title} className="truncate text-sm font-bold leading-5 text-zinc-900 dark:text-white">
             <HighlightedText text={heading} query={searchQuery} />
           </h3>
-          <p title={label} className="mt-0.5 w-fit max-w-full wrap-anywhere rounded bg-orange-50 px-1 py-px text-[11px] font-medium leading-3 text-orange-800 dark:bg-orange-500/10 dark:text-orange-300">
+          <p title={label} className="mt-0.5 w-fit max-w-full wrap-anywhere rounded bg-orange-50 px-1.5 py-px text-xs font-medium leading-4 text-orange-800 dark:bg-orange-500/10 dark:text-orange-300">
             <HighlightedText text={label} query={searchQuery} />
           </p>
         </div>
-        <div className="flex max-w-[42%] shrink-0 flex-col items-end text-right tabular-nums">
-          <span className="text-[11px] font-medium leading-4 text-zinc-600 dark:text-zinc-400">
-            {isSold ? "Out of stock" : `In stock: ${count}`}
-          </span>
-          {hasPrices && (
-            <strong className="wrap-anywhere text-[13px] font-bold leading-4 text-orange-700 dark:text-orange-400">
-              {uniformPrice ? money(minPrice) : `From ${money(minPrice)}`}
-            </strong>
-          )}
-        </div>
+      </div>
+
+      {representative?.description?.trim() && (
+        <p className="line-clamp-2 text-[13px] leading-[18px] whitespace-pre-line wrap-anywhere text-zinc-600 dark:text-zinc-400">
+          {representative.description.trim()}
+        </p>
+      )}
+
+      <div className="mt-auto flex flex-wrap items-baseline justify-end gap-x-3 text-right tabular-nums">
+        <span className="text-xs font-medium leading-[18px] text-zinc-600 dark:text-zinc-400">
+          {isSold ? "Out of stock" : `In stock: ${count}`}
+        </span>
+        {hasPrices && (
+          <strong className="wrap-anywhere text-sm font-bold leading-[18px] text-orange-700 dark:text-orange-400">
+            {uniformPrice ? money(minPrice) : `From ${money(minPrice)}`}
+          </strong>
+        )}
       </div>
 
       <button
@@ -421,7 +428,7 @@ export default function SocialLogCard({ group, onView, searchQuery }: Props) {
         disabled={isSold}
         aria-label={`${isSold ? "Sold out" : "Buy"} — ${title}`}
         onClick={() => representative && onView(representative.id)}
-        className="mt-auto flex min-h-[34px] w-full items-center justify-center gap-1.5 rounded-lg bg-orange-500 px-3 py-1 text-[13px]! font-bold! leading-4! text-white transition-colors enabled:hover:bg-orange-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 disabled:cursor-not-allowed disabled:bg-zinc-100 disabled:text-zinc-600 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-400"
+        className="flex min-h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-orange-500 px-3 py-1 text-sm! font-bold! leading-4! text-white transition-colors enabled:hover:bg-orange-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 disabled:cursor-not-allowed disabled:bg-zinc-100 disabled:text-zinc-600 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-400"
       >
         {isSold ? <><Lock size={14} aria-hidden="true" /> Sold out</> : "Buy"}
       </button>

@@ -127,10 +127,10 @@ export default function SocialLogDetails({
         event.preventDefault();
         onClose();
       }}
-      className="fixed inset-0 m-auto h-[50vh] w-[calc(100%_-_1.5rem)] max-w-lg overflow-hidden [@media(max-height:500px)]:overflow-y-auto overscroll-contain rounded-2xl border border-zinc-200 bg-white p-0 text-zinc-900 shadow-2xl backdrop:bg-black/60 backdrop:backdrop-blur-sm open:flex open:flex-col supports-[height:100dvh]:h-[50dvh] dark:border-zinc-800 dark:bg-zinc-950 dark:text-white"
+      className="fixed inset-0 m-auto max-h-[85vh] w-[calc(100%_-_1.5rem)] max-w-xl overflow-hidden [@media(max-height:500px)]:overflow-y-auto overscroll-contain rounded-2xl border border-zinc-200 bg-white p-0 text-zinc-900 shadow-2xl backdrop:bg-black/60 backdrop:backdrop-blur-sm open:flex open:flex-col supports-[height:100dvh]:max-h-[85dvh] dark:border-zinc-800 dark:bg-zinc-950 dark:text-white"
     >
-      <header className="sticky top-0 z-10 flex shrink-0 bg-white dark:bg-zinc-950 items-center gap-2.5 border-b border-zinc-200 px-3 py-2 dark:border-zinc-800">
-        <div className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-lg bg-orange-100 text-orange-700">
+      <header className="sticky top-0 z-10 flex shrink-0 bg-white dark:bg-zinc-950 items-center gap-2.5 border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
+        <div className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-orange-100 text-orange-700">
           {log.image ? (
             // eslint-disable-next-line @next/next/no-img-element -- admin-supplied image URL
             <img src={log.image} alt="" className="size-full object-cover" />
@@ -152,11 +152,11 @@ export default function SocialLogDetails({
         </button>
       </header>
 
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [@media(max-height:500px)]:flex-none [@media(max-height:500px)]:overflow-visible">
-        <div className="space-y-3 p-3 wrap-anywhere sm:p-4">
+      <div className="min-h-0 flex-auto overflow-y-auto overscroll-contain [@media(max-height:500px)]:flex-none [@media(max-height:500px)]:overflow-visible">
+        <div className="space-y-4 p-4 wrap-anywhere sm:p-5">
           <div className="flex flex-wrap items-center gap-2">
             <div className="min-w-0 flex-1">
-              <h3 className="text-base font-bold leading-5">{log.username}</h3>
+              <h3 className="text-lg font-bold leading-6">{log.username}</h3>
               {subTypeLabel && (
                 <p className="mt-0.5 text-xs font-medium text-orange-700 dark:text-orange-400">{subTypeLabel}</p>
               )}
@@ -171,8 +171,8 @@ export default function SocialLogDetails({
 
           {/* Description — now leads, right after the title.
               Falls back to a generic line when the admin didn't write one. */}
-          <p className="text-sm leading-5 text-zinc-600 dark:text-zinc-400">
-            {log.description ?? "Premium aged account."}
+          <p className="whitespace-pre-line text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+            {log.description?.trim() || "Premium aged account."}
           </p>
 
           {/* Full details toggle — stats + feature badges are collapsed

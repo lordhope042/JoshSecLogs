@@ -171,9 +171,12 @@ export function useSocialLogs() {
           return null;
         }
 
-        setSelected(data);
+        // Keep the preview and expanded text in sync for the selected listing.
+        const description = logs.find((item) => item.id === id)?.description?.trim() || data.description;
+        const details = { ...data, description: description ?? null };
+        setSelected(details);
 
-        return data;
+        return details;
       } catch (error) {
         console.error(
           "Failed to load social log details:",
@@ -183,7 +186,7 @@ export function useSocialLogs() {
         return null;
       }
     },
-    []
+    [logs]
   );
 
   /*
