@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   X,
   Calendar,
@@ -12,7 +12,6 @@ import {
   MapPin,
   Minus,
   Plus,
-  Layers,
   ChevronDown,
   ChevronUp,
 } from "lucide-react";
@@ -44,12 +43,12 @@ interface Props {
 
 function Feature({ value, label }: { value: boolean; label: string }) {
   return (
-    <div className="flex items-center justify-between rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900">
-      <span className="text-sm font-medium text-zinc-700 dark:text-zinc-300">{label}</span>
+    <div className="flex items-center justify-between gap-1 rounded-lg border border-zinc-200 bg-zinc-50 px-2 py-1.5 dark:border-zinc-800 dark:bg-zinc-900">
+      <span className="text-xs font-medium text-zinc-700 dark:text-zinc-300">{label}</span>
       {value ? (
-        <CheckCircle2 size={20} className="text-green-500" />
+        <CheckCircle2 size={16} className="shrink-0 text-green-500" />
       ) : (
-        <XCircle size={20} className="text-red-500" />
+        <XCircle size={16} className="shrink-0 text-red-500" />
       )}
     </div>
   );
@@ -71,6 +70,22 @@ export default function SocialLogDetails({
     setQuantity(1);
     setShowFullDetails(false);
   }, [log?.id]);
+
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const visible = open && !!log;
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!visible || !dialog) return;
+
+    const previousOverflow = document.body.style.overflow;
+    dialog.showModal();
+    document.body.style.overflow = "hidden";
+    return () => {
+      dialog.close();
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [visible]);
 
   if (!open || !log) return null;
 
@@ -105,52 +120,50 @@ export default function SocialLogDetails({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-      <div className="max-h-[95vh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-zinc-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-zinc-950">
-        {/* Banner */}
-        <div className="relative h-52 w-full overflow-hidden rounded-t-3xl bg-gradient-to-r from-orange-500 to-amber-500">
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="social-log-heading"
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      className="fixed inset-0 m-auto h-[50vh] w-[calc(100%_-_1.5rem)] max-w-lg overflow-hidden [@media(max-height:500px)]:overflow-y-auto overscroll-contain rounded-2xl border border-zinc-200 bg-white p-0 text-zinc-900 shadow-2xl backdrop:bg-black/60 backdrop:backdrop-blur-sm open:flex open:flex-col supports-[height:100dvh]:h-[50dvh] dark:border-zinc-800 dark:bg-zinc-950 dark:text-white"
+    >
+      <header className="sticky top-0 z-10 flex shrink-0 bg-white dark:bg-zinc-950 items-center gap-2.5 border-b border-zinc-200 px-3 py-2 dark:border-zinc-800">
+        <div className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-lg bg-orange-100 text-orange-700">
           {log.image ? (
-            // eslint-disable-next-line @next/next/no-img-element -- arbitrary admin-supplied URL, can't allowlist every host
-            <img
-              src={log.image}
-              alt={log.username}
-              className="absolute inset-0 h-full w-full object-cover"
-            />
+            // eslint-disable-next-line @next/next/no-img-element -- admin-supplied image URL
+            <img src={log.image} alt="" className="size-full object-cover" />
           ) : (
-            <div className="flex h-full items-center justify-center">
-              <ShieldCheck size={70} className="text-gray-900/80 dark:text-white/80" />
-            </div>
+            <ShieldCheck size={20} aria-hidden="true" />
           )}
-
-          {/* Stock badge */}
-          <div className="absolute left-5 top-5 flex items-center gap-1.5 rounded-full bg-black/40 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur">
-            <Layers size={12} />
-            {maxQuantity} in stock
-          </div>
-
-          <button
-            onClick={onClose}
-            className="absolute right-5 top-5 rounded-full bg-black/40 p-2 text-gray-900 dark:text-white backdrop-blur transition hover:bg-black/60"
-          >
-            <X size={22} />
-          </button>
         </div>
+        <div className="min-w-0 flex-1">
+          <h2 id="social-log-heading" className="truncate text-sm font-bold">{categoryLabel}</h2>
+          <p className="text-xs text-zinc-600 dark:text-zinc-400">{maxQuantity} in stock</p>
+        </div>
+        <button
+          type="button"
+          aria-label="Close details"
+          onClick={onClose}
+          className="grid size-9 shrink-0 place-items-center rounded-full bg-zinc-100 transition-colors hover:bg-zinc-200 focus-visible:outline-orange-500 dark:bg-zinc-800 dark:hover:bg-zinc-700"
+        >
+          <X size={18} />
+        </button>
+      </header>
 
-        {/* Content */}
-        <div className="space-y-8 p-8">
-          {/* Title */}
-          <div className="flex items-start justify-between">
-            <div>
-              <p className="text-sm uppercase tracking-widest text-orange-500">{categoryLabel}</p>
-              <h2 className="mt-1 text-3xl font-bold text-zinc-900 dark:text-white">{log.username}</h2>
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [@media(max-height:500px)]:flex-none [@media(max-height:500px)]:overflow-visible">
+        <div className="space-y-3 p-3 wrap-anywhere sm:p-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="min-w-0 flex-1">
+              <h3 className="text-base font-bold leading-5">{log.username}</h3>
               {subTypeLabel && (
-                <p className="mt-1 text-sm font-medium text-zinc-500 dark:text-zinc-400">{subTypeLabel}</p>
+                <p className="mt-0.5 text-xs font-medium text-orange-700 dark:text-orange-400">{subTypeLabel}</p>
               )}
             </div>
-
             {log.verified && (
-              <span className="flex items-center gap-2 rounded-full bg-green-100 px-4 py-2 text-sm font-semibold text-green-700 dark:bg-green-500/15 dark:text-green-400">
-                <BadgeCheck size={18} />
+              <span className="flex items-center gap-1 rounded-full bg-green-100 px-2 py-1 text-xs font-semibold text-green-700 dark:bg-green-500/15 dark:text-green-400">
+                <BadgeCheck size={14} />
                 Verified
               </span>
             )}
@@ -158,7 +171,7 @@ export default function SocialLogDetails({
 
           {/* Description — now leads, right after the title.
               Falls back to a generic line when the admin didn't write one. */}
-          <p className="text-sm leading-7 text-zinc-600 dark:text-zinc-400">
+          <p className="text-sm leading-5 text-zinc-600 dark:text-zinc-400">
             {log.description ?? "Premium aged account."}
           </p>
 
@@ -167,35 +180,36 @@ export default function SocialLogDetails({
           <div>
             <button
               type="button"
+              aria-expanded={showFullDetails}
               onClick={() => setShowFullDetails((v) => !v)}
-              className="flex w-full items-center justify-between rounded-2xl border border-zinc-200 bg-zinc-50 px-5 py-3.5 text-sm font-semibold text-zinc-700 transition hover:border-orange-300 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-orange-500"
+              className="flex w-full items-center justify-between rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm! font-semibold! text-zinc-700 transition hover:border-orange-300 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-orange-500"
             >
               <span>{showFullDetails ? "Hide full details" : "View full details"}</span>
               {showFullDetails ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
             </button>
 
             {showFullDetails && (
-              <div className="mt-4 space-y-6">
+              <div className="mt-2 space-y-3">
                 {/* Stats — only shown when meaningful for this category */}
-                <div className={`grid gap-4 ${statGridClass}`}>
+                <div className={`grid gap-2 text-sm ${statGridClass}`}>
                   {hasCountry && (
-                    <div className="rounded-2xl bg-zinc-100 p-4 dark:bg-zinc-900">
-                      <MapPin className="mb-3 text-orange-500" />
-                      <p className="text-xs text-gray-400 dark:text-zinc-500">Country</p>
+                    <div className="rounded-lg bg-zinc-100 p-2 dark:bg-zinc-900">
+                      <MapPin size={16} className="mb-1 text-orange-500" />
+                      <p className="text-xs text-zinc-600 dark:text-zinc-400">Country</p>
                       <p className="font-semibold text-zinc-900 dark:text-white">{log.country}</p>
                     </div>
                   )}
 
-                  <div className="rounded-2xl bg-zinc-100 p-4 dark:bg-zinc-900">
-                    <Calendar className="mb-3 text-orange-500" />
-                    <p className="text-xs text-gray-400 dark:text-zinc-500">Age</p>
+                  <div className="rounded-lg bg-zinc-100 p-2 dark:bg-zinc-900">
+                    <Calendar size={16} className="mb-1 text-orange-500" />
+                    <p className="text-xs text-zinc-600 dark:text-zinc-400">Age</p>
                     <p className="font-semibold text-zinc-900 dark:text-white">{log.age} mo</p>
                   </div>
 
                   {hasFollowers && (
-                    <div className="rounded-2xl bg-zinc-100 p-4 dark:bg-zinc-900">
-                      <Users className="mb-3 text-orange-500" />
-                      <p className="text-xs text-gray-400 dark:text-zinc-500">Followers</p>
+                    <div className="rounded-lg bg-zinc-100 p-2 dark:bg-zinc-900">
+                      <Users size={16} className="mb-1 text-orange-500" />
+                      <p className="text-xs text-zinc-600 dark:text-zinc-400">Followers</p>
                       <p className="font-semibold text-zinc-900 dark:text-white">
                         {log.followers!.toLocaleString()}
                       </p>
@@ -205,8 +219,8 @@ export default function SocialLogDetails({
 
                 {/* Features */}
                 <div>
-                  <h3 className="mb-4 text-lg font-semibold text-zinc-900 dark:text-white">Account Features</h3>
-                  <div className="grid gap-3 md:grid-cols-2">
+                  <h3 className="mb-2 text-sm font-semibold text-zinc-900 dark:text-white">Account Features</h3>
+                  <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-2">
                     <Feature label="Email Attached" value={log.emailAttached} />
                     <Feature label="Phone Attached" value={log.phoneAttached} />
                     <Feature label="2FA Enabled" value={log.twoFactor} />
@@ -219,18 +233,13 @@ export default function SocialLogDetails({
           </div>
 
           {/* Quantity selector */}
-          <div className="rounded-2xl border border-zinc-200 bg-zinc-50 p-5 dark:border-zinc-800 dark:bg-zinc-900">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-semibold text-zinc-900 dark:text-white">Quantity</p>
-                <p className="text-xs text-zinc-500">
-                  {maxQuantity} unit{maxQuantity === 1 ? "" : "s"} available in this category
-                </p>
-              </div>
-
-              <div className="flex items-center gap-3">
+          <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-2.5 dark:border-zinc-800 dark:bg-zinc-900">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-semibold">Quantity</p>
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
+                  aria-label="Decrease quantity"
                   onClick={decrement}
                   disabled={quantity <= 1}
                   className="flex h-9 w-9 items-center justify-center rounded-xl border border-zinc-300 text-zinc-600 transition hover:border-orange-400 hover:text-orange-500 disabled:cursor-not-allowed disabled:opacity-40 dark:border-zinc-700 dark:text-zinc-300"
@@ -244,6 +253,7 @@ export default function SocialLogDetails({
 
                 <button
                   type="button"
+                  aria-label="Increase quantity"
                   onClick={increment}
                   disabled={quantity >= maxQuantity}
                   className="flex h-9 w-9 items-center justify-center rounded-xl border border-zinc-300 text-zinc-600 transition hover:border-orange-400 hover:text-orange-500 disabled:cursor-not-allowed disabled:opacity-40 dark:border-zinc-700 dark:text-zinc-300"
@@ -254,24 +264,25 @@ export default function SocialLogDetails({
             </div>
 
             {/* Live price breakdown */}
-            <div className="mt-4 flex items-center justify-between border-t border-zinc-200 pt-4 dark:border-zinc-800">
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-1 border-t border-zinc-200 pt-2 dark:border-zinc-800">
               <span className="text-sm text-zinc-500">
                 ₦{unitPrice.toLocaleString()} × {quantity}
               </span>
-              <span className="text-xl font-extrabold text-orange-600 dark:text-orange-400">
+              <span className="text-base font-bold text-orange-600 dark:text-orange-400">
                 ₦{totalPrice.toLocaleString()}
               </span>
             </div>
           </div>
-
-          {/* Purchase */}
-          <PurchaseButton
-            loading={loading}
-            price={totalPrice}
-            onPurchase={() => onPurchase(log.id, quantity)}
-          />
         </div>
       </div>
-    </div>
+      <footer className="shrink-0 border-t border-zinc-200 p-2 dark:border-zinc-800">
+        <PurchaseButton
+          compact
+          loading={loading}
+          price={totalPrice}
+          onPurchase={() => onPurchase(log.id, quantity)}
+        />
+      </footer>
+    </dialog>
   );
 }

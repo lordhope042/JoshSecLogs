@@ -9,14 +9,33 @@ import {
 interface Props {
   price: number;
   loading?: boolean;
+  compact?: boolean;
   onPurchase: () => void;
 }
 
 export default function PurchaseButton({
   price,
   loading = false,
+  compact = false,
   onPurchase,
 }: Props) {
+  if (compact) {
+    return (
+      <button
+        type="button"
+        disabled={loading}
+        onClick={onPurchase}
+        className="flex min-h-11 w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-xl bg-orange-500 px-3 py-2 text-sm! font-bold! text-white transition-colors hover:bg-orange-600 focus-visible:outline-orange-500 disabled:cursor-not-allowed disabled:opacity-70"
+      >
+        <span className="flex items-center gap-2">
+          {loading ? <Loader2 size={16} className="animate-spin" /> : <ShoppingCart size={16} />}
+          {loading ? "Processing Purchase..." : "Buy Account"}
+        </span>
+        <span className="wrap-anywhere tabular-nums">₦{price.toLocaleString()}</span>
+      </button>
+    );
+  }
+
   return (
     <button
       type="button"
